@@ -20,6 +20,7 @@ const pg = (id: number, title: string): PracticeLink => ({
 /** By problem, chapter practice or mission id. */
 export const PRACTICE: Record<string, PracticeLink[]> = {
   // Level 0 practices
+  "s0-0": [pg(120831, "짝수의 합"), pg(120899, "가장 큰 수 찾기")],
   "s0-1": [pg(120821, "배열 뒤집기"), pg(120833, "배열 자르기"), pg(120817, "배열의 평균값")],
   "s0-2": [pg(120851, "숨어있는 숫자의 덧셈 (1)"), pg(120849, "모음 제거"), pg(12916, "문자열 내 p와 y의 개수")],
   "s0-3": [pg(120812, "최빈값 구하기"), pg(42576, "완주하지 못한 선수"), pg(1845, "폰켓몬")],

@@ -13,6 +13,125 @@ import { ask, bug, card, fill, match, prints } from "./quizKit";
 const lesson = (id: string, title: string, summary: string, steps: ConceptLesson["steps"]): ConceptLesson => ({ id, level: 0, title, summary, steps });
 
 export const DSA_LESSONS: ConceptLesson[] = [
+  lesson("c0-0a", "다른 언어 → 파이썬 5분 번역", "들여쓰기 · // · elif · and/or/not", [
+    card(
+      "중괄호 대신 콜론(:)과 들여쓰기",
+      [
+        "C · Java · JS에서 쓰던 if · for · 함수를 안다면 파이썬 문법은 5분이면 옮겨 쓸 수 있어요.",
+        "중괄호 { }와 세미콜론 ;이 없어요. 조건 끝에 콜론(:)을 쓰고, 안쪽 줄은 공백 4칸 들여쓰기해요.",
+        "else if는 elif, && · || · !는 영어 그대로 and · or · not, 참·거짓·빈값은 첫 글자 대문자 True · False · None이에요.",
+      ],
+      `x = 12
+if x % 2 == 0 and x > 10:
+    print("큰 짝수")
+elif x > 0:
+    print("양수")
+else:
+    print("0 이하")`,
+      "큰 짝수\n",
+    ),
+    card(
+      "나눗셈(// vs /)과 한 줄 교환",
+      [
+        "파이썬에서 /는 항상 소수(실수)가 나와요. 7 / 2는 3.5예요. 정수 몫이 필요하면 반드시 //를 써요.",
+        "거듭제곱은 **예요(2 ** 10 = 1024). 두 변수 값 바꾸기는 임시 변수 없이 a, b = b, a 한 줄이면 끝나요.",
+      ],
+      `print(7 / 2, 7 // 2, 7 % 2, 2 ** 5)
+a, b = 3, 9
+a, b = b, a
+print(a, b)`,
+      "3.5 3 1 32\n9 3\n",
+    ),
+    match(
+      "다른 언어 표현과 파이썬 표현을 짝지어요.",
+      [
+        ["else if", "elif"],
+        ["&& / || / !", "and / or / not"],
+        ["정수 나눗셈 (몫)", "//"],
+        ["true / false / null", "True / False / None"],
+      ],
+      "파이썬은 기호 대신 영어 단어(elif, and, or, not)를 쓰고, 정수 몫은 //로 구분해요.",
+    ),
+    prints(
+      `a, b = 5, 2
+print(a // b, a ** b)`,
+      ["2 25", "2.5 25", "2 10", "2.5 10"],
+      "5 // 2는 정수 몫 2, 5 ** 2는 5의 제곱 25예요.",
+    ),
+    fill(
+      "x가 1 이상 10 이하인지 파이썬답게 검사해요.",
+      `x = 7
+if 1 <= x ▢ x <= 10:
+    print("OK")`,
+      ["and"],
+      ["&&", "or", "not"],
+      "OK\n",
+      "파이썬은 && 대신 영어 단어 and를 써요. (1 <= x <= 10처럼 이어 쓸 수도 있어요.)",
+    ),
+    ask(
+      "파이썬에서 7 / 2와 7 // 2의 결과는?",
+      ["3.5와 3", "3과 3.5", "둘 다 3", "둘 다 3.5"],
+      "파이썬에서 /는 항상 실수 나눗셈(3.5)이고, 정수 몫을 구할 때는 //를 써요.",
+    ),
+  ]),
+
+  lesson("c0-0b", "파이썬 반복문 · 함수 기본기", "range · enumerate · def · 다중 반환", [
+    card(
+      "for문: range와 값 바로 꺼내기",
+      [
+        "range(n)은 0부터 n-1까지 만들어요. range(1, 5)는 1, 2, 3, 4(끝 값은 포함 안 됨), 거꾸로는 range(4, 0, -1)이에요.",
+        "리스트 원소가 필요할 땐 인덱스 대신 for x in arr: 로 바로 꺼내요. 번호와 값이 둘 다 필요하면 enumerate(arr)을 써요.",
+      ],
+      `print(list(range(1, 5)))
+arr = [10, 20, 30]
+for i, x in enumerate(arr):
+    print(i, x)`,
+      "[1, 2, 3, 4]\n0 10\n1 20\n2 30\n",
+    ),
+    card(
+      "함수는 def, 값 여러 개를 한 번에 return",
+      [
+        "타입을 적지 않고 def 이름(매개변수): 로 함수를 만들어요.",
+        "return a, b처럼 쉼표로 여러 값을 한꺼번에 돌려주고, 받는 쪽에서도 x, y = f(...)로 바로 풀 수 있어요.",
+      ],
+      `def min_max(nums):
+    return min(nums), max(nums)
+
+lo, hi = min_max([7, 2, 9, 4])
+print(lo, hi)`,
+      "2 9\n",
+    ),
+    fill(
+      "리스트에서 0번부터 번호와 값을 함께 꺼내 출력해요.",
+      `a = ["kim", "lee"]
+for i, name in ▢(a):
+    print(i, name)`,
+      ["enumerate"],
+      ["range", "len", "sorted"],
+      "0 kim\n1 lee\n",
+      "enumerate(a)는 (0, 'kim'), (1, 'lee')처럼 번호와 값을 쌍으로 꺼내 줘요.",
+    ),
+    prints(
+      `print(list(range(2, 6)))`,
+      ["[2, 3, 4, 5]", "[2, 3, 4, 5, 6]", "[0, 1, 2, 3, 4, 5]", "[2, 4, 6]"],
+      "range(시작, 끝)은 시작부터 끝-1까지 만들어요. 끝 값 6은 포함되지 않아요.",
+    ),
+    prints(
+      `def add_mul(a, b):
+    return a + b, a * b
+
+s, p = add_mul(3, 4)
+print(s, p)`,
+      ["7 12", "12 7", "(7, 12)", "에러"],
+      "return a + b, a * b는 두 값을 한 번에 돌려주고 s, p로 바로 나눠 받을 수 있어요.",
+    ),
+    ask(
+      "3, 2, 1, 0 순서로 거꾸로 반복하려면?",
+      ["range(3, -1, -1)", "range(3, 0, -1)", "range(0, 3, -1)", "range(3, -1)"],
+      "끝 값은 포함되지 않으므로 0까지 나오게 하려면 끝을 -1로 적고 간격을 -1로 줘요.",
+    ),
+  ]),
+
   lesson("c0-1", "입력 받고 출력하기", "input · split · map · print", [
     card(
       "한 줄에 수가 여러 개면 map",
@@ -864,7 +983,7 @@ print(▢ - bisect_left(a, ▢))`,
   ]),
 ];
 
-/** Lessons with a small coding practice (scripts/problems/camp.py) after every few. */
+/** Lessons with hands-on coding practices (s0-0..s0-6) woven right in from the very start. */
 export const DSA_CHAPTER: ChapterItem[] = [
-  "c0-1", "c0-2", "c0-3", "s0-1", "c0-4", "c0-5", "s0-2", "c0-6", "c0-7", "s0-3", "c0-8", "s0-4", "c0-9", "s0-5", "c0-10", "c0-11", "c0-12", "c0-13", "s0-6",
+  "c0-0a", "c0-0b", "s0-0", "c0-1", "c0-2", "s0-1", "c0-3", "c0-4", "s0-2", "c0-5", "c0-6", "s0-3", "c0-7", "c0-8", "s0-4", "c0-9", "c0-10", "s0-5", "c0-11", "c0-12", "c0-13", "s0-6",
 ].map((id) => ({ kind: id.startsWith("s") ? "practice" : "lesson", id }));

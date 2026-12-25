@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { CAMP_WORLDS, getCampBoss } from "@/games/algo/camp";
-import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isTopicMastered, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
+import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isTopicMastered, moreHref, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
 import { XP, dayKey } from "@/games/algo/gamify";
 import { PATH, isDone } from "@/games/algo/path";
 import { reviewQueue } from "@/games/algo/review";
@@ -87,7 +87,7 @@ function WarmupDungeon({ progress }: { progress: AlgoProgress }) {
             파이썬 손 풀기 던전
             {allCleared ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-300">정복 ✓</span> : null}
           </h2>
-          <p className="mt-1 text-sm text-stone-400">손코딩이 오랜만이라면 여기서 짧은 퀴즈와 보스전으로 먼저 감을 되살려요. 익숙하면 보스만 잡고 바로 1장으로!</p>
+          <p className="mt-1 text-sm text-stone-400">파이썬이 처음이어도 OK! 사칙연산·조건·반복·함수만 알면 ‘5분 파이썬 번역 → 첫 손코딩’부터 바로 시작할 수 있어요.</p>
         </div>
         <button
           type="button"
@@ -112,7 +112,10 @@ function WarmupDungeon({ progress }: { progress: AlgoProgress }) {
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800">
                 <div className="h-full rounded-full bg-amber-400 transition-[width]" style={{ width: `${Math.round((l0Done / l0Total) * 100)}%` }} />
               </div>
-              <p className="mt-2 text-xs text-stone-500">입력·리스트·딕셔너리·정렬을 한 줄씩 실행하며 복구해요.</p>
+              <p className="mt-2 text-xs text-stone-500">타 언어 → 파이썬 5분 번역, 첫 손코딩, 입력·리스트·딕셔너리를 직접 짜며 익혀요.</p>
+              <Link href="/dsa/practice/s0-0" className="mt-2 inline-block text-xs font-semibold text-amber-300 hover:text-amber-200">
+                ✍️ 첫 파이썬 손코딩 바로 해보기 →
+              </Link>
             </div>
             <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3">
               <div className="flex items-baseline justify-between text-xs">
@@ -218,10 +221,12 @@ function Today({ progress }: { progress: AlgoProgress }) {
 
 const PROBLEM_XP: Record<Difficulty, number> = { 쉬움: 15, 보통: 20, 어려움: 30 };
 
-/** Builds Duolingo-style gamified dungeon nodes for a chapter: 개념 → 몸풀기 퀴즈 → 실전 문제 → 👾 챕터 보스전. */
+/** Builds Duolingo-style gamified dungeon nodes heavily weighted toward hands-on coding: 개념(1) → 핵심 퀴즈(1) → 손코딩(2) → 실전 코딩 → 👾 보스전. */
 function buildTopicNodes(t: Topic, progress: AlgoProgress, isCurrentTopic: boolean): { nodes: UiNode[]; done: number; total: number } {
   const boss = topicBoss(t);
   const mastered = isTopicMastered(t, progress);
+  const coreWarmup = (t.warmups ?? []).slice(0, 1);
+  const trailDrills = t.more.slice(0, 2);
   const raw: { key: string; icon: string; title: string; kind: string; href: string; xp: number; done: boolean; boss?: boolean }[] = [
     {
       key: `topic:${t.id}`,
@@ -232,14 +237,23 @@ function buildTopicNodes(t: Topic, progress: AlgoProgress, isCurrentTopic: boole
       xp: XP.quiz,
       done: progress.lessons.includes(topicLearnKey(t.id)) || mastered,
     },
-    ...(t.warmups ?? []).map((w) => ({
+    ...coreWarmup.map((w) => ({
       key: `warmup:${t.id}:${w.id}`,
       icon: "💡",
       title: w.title,
-      kind: "몸풀기 퀴즈",
+      kind: "핵심 퀴즈",
       href: `/dsa/learn/${w.id}`,
       xp: XP.quiz,
       done: progress.lessons.includes(w.id),
+    })),
+    ...trailDrills.map((m) => ({
+      key: `drill:${t.id}:${m.id}`,
+      icon: "✍️",
+      title: m.title,
+      kind: "손코딩 연습",
+      href: moreHref(m.id),
+      xp: XP.practice,
+      done: progress.mockSolved.includes(`mock:${m.id}`),
     })),
     ...t.problems.map((p) => {
       const isBoss = boss?.id === p.id;
@@ -316,7 +330,7 @@ function Topics({ progress }: { progress: AlgoProgress }) {
             </p>
           ) : (
             <p className="text-center text-xs text-stone-500">
-              📘 개념 → 💡 몸풀기 퀴즈 → ⌨️ 실전 → 👾 보스전 (자신 있으면 보스부터 잡아 정복할 수 있어요!)
+              📘 개념 → 💡 핵심 퀴즈 → ✍️ 손코딩 연습 → ⌨️ 실전 → 👾 보스전 (자신 있으면 보스부터 바로 도전!)
             </p>
           )}
           <NodeTrail nodes={nodes} selection={selection} />

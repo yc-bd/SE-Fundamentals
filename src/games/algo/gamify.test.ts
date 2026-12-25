@@ -31,7 +31,7 @@ describe("streak and quests", () => {
 
 describe("learning path", () => {
   it("starts at the first syntax step, or at level 2 when chosen", () => {
-    expect(Object.entries(pathStates(empty)).find(([, s]) => s === "current")?.[0]).toBe("quiz:c0-1");
+    expect(Object.entries(pathStates(empty)).find(([, s]) => s === "current")?.[0]).toBe("quiz:c0-0a");
     expect(Object.entries(pathStates({ ...empty, start: 1 })).find(([, s]) => s === "current")?.[0]).toBe("quiz:c2-1");
   });
   it("opens steps in order inside a unit and units after solving the previous one", () => {

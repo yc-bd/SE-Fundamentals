@@ -1024,7 +1024,7 @@ const FUNCTION_CHAPTER: PyCheatChapter = {
 export const PY_CHEAT_ORDER: [id: string, learn: string[]][] = [
   ["signals", ["b2", "b3", "b4", "c3-5", "c6-5", "c9-6", "c11-4"]],
   ["complexity", ["c0-13", "w4-1"]],
-  ["io", ["c0-1", "s0-1", "c1-1", "c1-2", "w1-3"]],
+  ["io", ["c0-0a", "c0-0b", "s0-0", "c0-1", "s0-1", "c1-1", "c1-2", "w1-3"]],
   ["list", ["c0-2", "s0-1", "c1-3", "w1-2"]],
   ["functional", ["c0-3", "c0-5", "w5-1"]],
   ["string", ["c0-4", "s0-2", "c2-1", "w1-3", "w6-3"]],

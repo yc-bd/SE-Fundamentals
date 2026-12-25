@@ -6,6 +6,32 @@ import type { Practice } from "./chapters";
 
 export const CAMP_MISSIONS: Practice[] = [
   {
+    "id": "s0-0",
+    "title": "첫 파이썬 손코딩: 짝수 합과 최댓값",
+    "task": "정수 N개가 주어져요. 짝수만 골라 모두 더한 값과, 전체 수 중 가장 큰 값을 공백으로 구분해 한 줄에 출력하세요. (사칙연산 · if · for · 함수를 파이썬 문법으로 직접 써 보는 첫 문제예요.)",
+    "fmtIn": "첫째 줄에 N (1 ≤ N ≤ 1,000), 둘째 줄에 정수 N개",
+    "fmtOut": "'짝수의합 최댓값'을 공백으로 구분해 출력 (짝수가 없으면 짝수의 합은 0)",
+    "starter": "n = int(input())\nnums = list(map(int, input().split()))\n\ndef solve(arr):\n    even_sum = 0\n    best = arr[0]\n    # for문과 if문으로 even_sum과 best를 구해 보세요\n    return even_sum, best\n\ns, mx = solve(nums)\nprint(s, mx)\n",
+    "hints": [
+      "for x in arr: 로 숫자를 하나씩 꺼내세요.",
+      "짝수 검사는 if x % 2 == 0: 이고, 최댓값은 if x > best: best = x 로 갱신해요.",
+      "또는 파이썬 내장 함수 max(arr)로 최댓값을 한 줄에 구할 수도 있어요."
+    ],
+    "level": 0,
+    "answer": "n = int(input())\nnums = list(map(int, input().split()))\n\ndef solve(arr):\n    even_sum = 0\n    best = arr[0]\n    for x in arr:\n        if x % 2 == 0:\n            even_sum += x\n        if x > best:\n            best = x\n    return even_sum, best\n\ns, mx = solve(nums)\nprint(s, mx)",
+    "examples": [
+      {
+        "input": "5\n3 8 1 4 7\n",
+        "output": "12 8"
+      },
+      {
+        "input": "3\n-5 -2 -9\n",
+        "output": "-2 -2"
+      }
+    ],
+    "testCount": 8
+  },
+  {
     "id": "s0-1",
     "title": "어제보다 몇 도 올랐을까",
     "task": "N일 동안의 기온이 차례로 주어져요. 둘째 날부터 '오늘 기온 - 어제 기온'을 구해 한 줄에 출력하세요.",
