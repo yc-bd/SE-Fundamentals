@@ -7,14 +7,14 @@
  *   runner works offline after it has loaded once.
  * Progress lives in localStorage; the sync API (/api/*) is never cached.
  */
-const VERSION = "cgg-v16";
+const VERSION = "se-fundamentals-v1";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 // The 13 MB SQL engine: kept across site versions. Bump when public/mariadb changes.
 const ENGINE = "cgg-mariadb-0.1.2";
 // The 16 MB PostgreSQL engine, same idea. Bump when public/postgres changes.
 const ENGINE_PG = "cgg-pglite-0.6.4";
-const PRECACHE = ["/", "/algo", "/games/gomoku", "/games/gomoku/play", "/sql", "/py-runner.mjs", "/py-tracer.py", "/sql-runner.mjs", "/sql_compat.py", "/icons/icon-192.png", "/icons/icon-512.png"];
+const PRECACHE = ["/", "/dsa", "/sql", "/py-runner.mjs", "/py-tracer.py", "/sql-runner.mjs", "/sql_compat.py", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

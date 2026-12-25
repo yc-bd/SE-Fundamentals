@@ -111,6 +111,7 @@ export interface Favorite {
 /** Permanent storage key. Never change or wipe on site updates; migrate forward in `normalize`. */
 const KEY = "se-fundamentals:progress:v1";
 const LEGACY_KEY = "cgg:algo:v1";
+const SEED_FLAG = "se-fundamentals:sql-seed:v1";
 const EMPTY: AlgoProgress = { version: 1, solved: [], attempts: {}, drafts: {}, revealed: {}, basics: [], lessons: [], xp: 0, days: {}, goal: DEFAULT_GOAL, start: null, sqlSolved: [], sqlDrafts: {}, sqlRevealed: {}, examRuns: {}, examBest: {}, examCount: {}, favorites: [], mockSolved: [], missed: [], outsideSolved: [], trainSolved: [], trainWork: {}, trainTimer: null, reviewNotes: {}, sqlDialect: "mysql" };
 
 let cachedRaw: string | null = null;
@@ -138,39 +139,62 @@ function normalize(parsed: Partial<AlgoProgress>): AlgoProgress {
   return merged;
 }
 
+/** One-time merge of recovered SQL Level 1-2 progress & favorites if the browser has no SQL solves yet. */
+function applyRecoveredSqlSeed(p: AlgoProgress): AlgoProgress {
+  if (p.sqlSolved.length > 0) return p;
+  const favHrefs = new Set(p.favorites.map((f) => f.href));
+  const mergedFavs = [...p.favorites, ...(MIGRATED_SEED.favorites ?? []).filter((f) => !favHrefs.has(f.href))];
+  const mergedOutside = [...new Set([...p.outsideSolved, ...(MIGRATED_SEED.outsideSolved ?? [])])];
+  return {
+    ...p,
+    sqlSolved: [...(MIGRATED_SEED.sqlSolved ?? [])],
+    sqlDialect: MIGRATED_SEED.sqlDialect ?? p.sqlDialect,
+    sqlDrafts: { ...(MIGRATED_SEED.sqlDrafts ?? {}), ...p.sqlDrafts },
+    sqlRevealed: { ...(MIGRATED_SEED.sqlRevealed ?? {}), ...p.sqlRevealed },
+    outsideSolved: mergedOutside,
+    favorites: mergedFavs,
+  };
+}
+
 function read(): AlgoProgress {
   if (typeof window === "undefined") return EMPTY;
   let raw = window.localStorage.getItem(KEY);
+  const seedDone = window.localStorage.getItem(SEED_FLAG) === "1";
+
   if (raw === null) {
-    const legacy = window.localStorage.getItem(LEGACY_KEY);
-    if (legacy) {
-      raw = legacy;
-      try {
-        window.localStorage.setItem(KEY, legacy);
-      } catch {
-        // ignore quota errors
-      }
-    } else {
-      const seeded = normalize(MIGRATED_SEED);
-      const serialized = JSON.stringify(seeded);
-      try {
-        window.localStorage.setItem(KEY, serialized);
-      } catch {
-        // ignore quota errors
-      }
-      cachedRaw = serialized;
-      cached = seeded;
-      return cached;
+    raw = window.localStorage.getItem(LEGACY_KEY);
+  }
+
+  if (raw !== null && raw === cachedRaw && seedDone) return cached;
+
+  let next: AlgoProgress;
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<AlgoProgress>;
+      next = parsed && typeof parsed === "object" ? normalize(parsed) : EMPTY;
+    } catch {
+      next = EMPTY;
     }
+  } else {
+    next = EMPTY;
   }
-  if (raw === cachedRaw) return cached;
+
+  if (!seedDone) {
+    next = applyRecoveredSqlSeed(next);
+    const serialized = JSON.stringify(next);
+    try {
+      window.localStorage.setItem(KEY, serialized);
+      window.localStorage.setItem(SEED_FLAG, "1");
+    } catch {
+      // ignore quota errors
+    }
+    cachedRaw = serialized;
+    cached = next;
+    return cached;
+  }
+
   cachedRaw = raw;
-  try {
-    const parsed = JSON.parse(raw) as Partial<AlgoProgress>;
-    cached = parsed && typeof parsed === "object" ? normalize(parsed) : EMPTY;
-  } catch {
-    cached = EMPTY;
-  }
+  cached = next;
   return cached;
 }
 
