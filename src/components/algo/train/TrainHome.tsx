@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isTopicMastered, moreHref, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
 import { XP, dayKey } from "@/games/algo/gamify";
 import { reviewQueue } from "@/games/algo/review";
+import { ZERO_CHAPTER_ID, buildZeroChapter } from "@/games/algo/zeroChapter";
 import { unfoldedAtFirst } from "@/games/path/units";
 import { getAlgoProgress, getServerAlgoProgress, subscribeAlgo, type AlgoProgress } from "@/lib/algoStorage";
 import ExamCards from "@/components/exam/ExamCards";
@@ -14,7 +15,7 @@ import { BadgeCard, RankCard } from "@/components/path/RewardCards";
 import { MoreProblems } from "./LessonCards";
 import { Badges, dayLabel } from "./bits";
 
-/** /algo: today's re-solves and gamified topics. */
+/** /algo: today's re-solves and gamified chapters 0–11. */
 export default function TrainHome() {
   const p = useSyncExternalStore(subscribeAlgo, getAlgoProgress, getServerAlgoProgress);
   return (
@@ -50,6 +51,15 @@ function Today({ progress }: { progress: AlgoProgress }) {
   const { now, later } = reviewQueue(progress.reviewNotes, dayKey());
   const next = nextTrain(progress);
   const started = progress.trainSolved.length > 0;
+  const zero = buildZeroChapter(progress, false);
+  const cta =
+    started && next
+      ? { href: trainHref(next.id), label: `실전 이어서 풀기: ${next.title}` }
+      : !zero.mastered && zero.nextNode
+        ? { href: zero.nextNode.href, label: `${zero.done > 0 ? "0장 이어서 하기" : "0장부터 시작하기"}: ${zero.nextNode.title}` }
+        : next
+          ? { href: topicHref(next.topic), label: `1장 개념부터 보기: ${MAIN_TOPICS[0].ko}` }
+          : null;
   const due = now.flatMap((x) => {
     const problem = getTrainProblem(x.id);
     return problem ? [{ ...x, problem }] : [];
@@ -84,14 +94,14 @@ function Today({ progress }: { progress: AlgoProgress }) {
           )}
         </p>
       )}
-      {next ? (
+      {cta ? (
         <Link
-          href={started ? trainHref(next.id) : topicHref(next.topic)}
+          href={cta.href}
           className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold ${
             due.length ? "border border-stone-700 text-stone-200 hover:border-amber-500" : "border border-amber-600/70 bg-amber-950/30 text-amber-200 hover:bg-amber-950/60"
           }`}
         >
-          <span>{started ? `실전 이어서 풀기: ${next.title}` : `1장 개념부터 보기: ${MAIN_TOPICS[0].ko}`}</span>
+          <span>{cta.label}</span>
           <span aria-hidden>→</span>
         </Link>
       ) : null}
@@ -183,9 +193,19 @@ function buildTopicNodes(t: Topic, progress: AlgoProgress, isCurrentTopic: boole
 function Topics({ progress }: { progress: AlgoProgress }) {
   const [extra, setExtra] = useState(false);
   const selection = usePathSelection();
-  const currentTopicId = nextTrain(progress)?.topic;
+  const startedMain = progress.trainSolved.length > 0;
+  const zeroPreview = buildZeroChapter(progress, false);
+  const zeroIsCurrent = !startedMain && !zeroPreview.mastered;
+  const zero = zeroIsCurrent ? buildZeroChapter(progress, true) : zeroPreview;
+  const currentTopicId = zeroIsCurrent ? undefined : nextTrain(progress)?.topic;
   const left = (t: Topic) => (isTopicMastered(t, progress) ? 0 : t.problems.filter((x) => !progress.trainSolved.includes(x.id)).length);
-  const fold = useUnitFolds("train", unfoldedAtFirst(MAIN_TOPICS.filter((t) => t.problems.length).map((t) => ({ name: t.id, left: left(t) }))));
+  const fold = useUnitFolds(
+    "train",
+    unfoldedAtFirst([
+      { name: ZERO_CHAPTER_ID, left: startedMain || zero.mastered ? 0 : zero.total - zero.done },
+      ...MAIN_TOPICS.filter((t) => t.problems.length).map((t) => ({ name: t.id, left: left(t) })),
+    ]),
+  );
 
   const section = (t: Topic) => {
     const mastered = isTopicMastered(t, progress);
@@ -222,6 +242,23 @@ function Topics({ progress }: { progress: AlgoProgress }) {
 
   return (
     <section aria-label="카테고리" className="space-y-3">
+      <PathUnitSection
+        id="topic-python-basics"
+        fold={fold(ZERO_CHAPTER_ID)}
+        kicker={`0장 · Python Basics${zero.mastered ? " · 👑 정복" : ""}`}
+        title="파이썬 문법 · 던전"
+        goal="타 언어 → 파이썬 5분 번역, 코테 필수 문법·손코딩과 4개 구역 던전 보스전을 한 번에 익혀요."
+        open
+        done={zero.done}
+        total={zero.total}
+      >
+        <div className="space-y-6 px-1 pt-2">
+          <p className="text-center text-xs text-stone-500">
+            📘 문법 개념 → ✍️ 손코딩 연습 → 👾 던전 보스전 4종 (파이썬이 익숙하면 보스전이나 1장부터 바로 시작!)
+          </p>
+          <NodeTrail nodes={zero.nodes} selection={selection} />
+        </div>
+      </PathUnitSection>
       {MAIN_TOPICS.map(section)}
       {OPTIONAL_TOPICS.length ? (
         <>

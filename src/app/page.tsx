@@ -22,7 +22,7 @@ export default function Home() {
           className="group flex flex-col justify-between rounded-2xl border border-amber-700/60 bg-gradient-to-br from-amber-950/50 to-stone-900 p-6 transition-colors hover:border-amber-400"
         >
           <div className="space-y-2">
-            <span className="inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">Python · 핵심 11장</span>
+            <span className="inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">Python · 0~11장</span>
             <h2 className="text-2xl font-bold text-stone-100">DSA 수련</h2>
             <p className="text-sm leading-6 text-stone-400">
               0장 파이썬 손 풀기 던전부터 1~11장 핵심 로드맵까지. 한 줄 코드 해설, 몸풀기 퀴즈, 챕터 보스전, 7일 뒤 재풀이로 실전 감각을 익혀요.
