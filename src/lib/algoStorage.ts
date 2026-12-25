@@ -3,6 +3,7 @@ import { DEFAULT_PLAN_WEEKS, isPlanDuration, type PlanDuration } from "@/games/a
 import { examXp, type ExamItem } from "@/games/exam/exams";
 import type { Dialect } from "@/games/sql/dialect";
 import { applyNote, type NoteLines, type ReviewNote, type SolveResult } from "@/games/algo/review";
+import type { StudyTrack, StudyWeeks } from "@/games/path/studyPlan";
 import { MIGRATED_SEED } from "./migratedSeed";
 import { firstOutsideSolved } from "./outsideSeed";
 
@@ -42,6 +43,11 @@ export interface TrainTimer {
   id: string;
   leftMs: number;
   endsAt: number | null;
+}
+
+export interface SavedStudyPlan {
+  weeks: StudyWeeks;
+  currentWeek: number;
 }
 
 /** Progress of the algorithm game, plus site-wide XP and streak (localStorage only). */
@@ -99,6 +105,8 @@ export interface AlgoProgress {
   planWeeks: PlanDuration;
   /** Calendar day (YYYY-MM-DD) when the study plan started, or null if not set yet. */
   planStartedAt: string | null;
+  /** Per-track study plan duration and current week. */
+  studyPlans?: Partial<Record<StudyTrack, SavedStudyPlan>>;
 }
 
 /** A bookmarked page. Keyed by href; title and label are stored so the list needs no problem data. */
@@ -123,8 +131,27 @@ let cachedRaw: string | null = null;
 let cached: AlgoProgress = EMPTY;
 const listeners = new Set<() => void>();
 
+function normalizeStudyPlans(raw: unknown): Partial<Record<StudyTrack, SavedStudyPlan>> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const record = raw as Record<string, unknown>;
+  const out: Partial<Record<StudyTrack, SavedStudyPlan>> = {};
+  for (const track of ["dsa", "sql"] as const) {
+    const entry = record[track];
+    if (!entry || typeof entry !== "object") continue;
+    const { weeks, currentWeek } = entry as { weeks?: unknown; currentWeek?: unknown };
+    if (!isPlanDuration(weeks)) continue;
+    const cur = typeof currentWeek === "number" && Number.isFinite(currentWeek) ? currentWeek : 1;
+    out[track] = {
+      weeks,
+      currentWeek: Math.max(1, Math.min(weeks, Math.floor(cur))),
+    };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Forward-compatible merge: preserves all saved fields across site updates and upgrades old /algo/ links to /dsa/. */
 function normalize(parsed: Partial<AlgoProgress>): AlgoProgress {
+  const studyPlans = normalizeStudyPlans(parsed.studyPlans);
   const merged: AlgoProgress = {
     ...EMPTY,
     ...parsed,
@@ -143,6 +170,11 @@ function normalize(parsed: Partial<AlgoProgress>): AlgoProgress {
     planWeeks: isPlanDuration(parsed.planWeeks) ? parsed.planWeeks : EMPTY.planWeeks,
     planStartedAt: typeof parsed.planStartedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.planStartedAt) ? parsed.planStartedAt : EMPTY.planStartedAt,
   };
+  if (studyPlans) {
+    merged.studyPlans = studyPlans;
+  } else {
+    delete merged.studyPlans;
+  }
   return merged;
 }
 
@@ -298,9 +330,31 @@ export function setStart(start: 0 | 1) {
   write({ ...read(), start });
 }
 
+export function saveStudyPlan(track: StudyTrack, plan: SavedStudyPlan) {
+  const p = read();
+  const rawWeek = Number.isFinite(plan.currentWeek) ? plan.currentWeek : 1;
+  const currentWeek = Math.max(1, Math.min(plan.weeks, Math.floor(rawWeek)));
+  write({
+    ...p,
+    studyPlans: { ...p.studyPlans, [track]: { weeks: plan.weeks, currentWeek } },
+    ...(track === "dsa" ? { planWeeks: plan.weeks, planStartedAt: p.planStartedAt ?? dayKey() } : {}),
+  });
+}
+
 export function setPlanWeeks(planWeeks: PlanDuration) {
   const p = read();
-  write({ ...p, planWeeks, planStartedAt: p.planStartedAt ?? dayKey() });
+  write({
+    ...p,
+    planWeeks,
+    planStartedAt: p.planStartedAt ?? dayKey(),
+    studyPlans: {
+      ...p.studyPlans,
+      dsa: {
+        weeks: planWeeks,
+        currentWeek: Math.min(p.studyPlans?.dsa?.currentWeek ?? 1, planWeeks),
+      },
+    },
+  });
 }
 
 export function resetPlanStart(startDay: string = dayKey()) {

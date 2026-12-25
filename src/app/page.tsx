@@ -1,14 +1,18 @@
 import Link from "next/link";
+import { SyncTrigger } from "@/components/SyncModal";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-10 px-4 py-12 sm:px-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-10 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
       <header className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold tracking-widest text-amber-500 uppercase">Software Engineering</p>
-          <span className="rounded-full border border-stone-800 bg-stone-900/70 px-3 py-1 text-xs text-stone-400">
-            💾 로그인 없이 브라우저에 자동 저장
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-stone-800 bg-stone-900/70 px-3 py-1 text-xs text-stone-400">
+              💾 로그인 없이 브라우저에 자동 저장
+            </span>
+            <SyncTrigger />
+          </div>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-stone-100 sm:text-4xl">SE Fundamentals</h1>
         <p className="max-w-2xl text-stone-400">
@@ -16,7 +20,7 @@ export default function Home() {
         </p>
       </header>
 
-      <section aria-label="학습 트랙" className="grid gap-4 sm:grid-cols-2">
+      <section aria-label="학습 트랙" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           href="/dsa"
           className="group flex flex-col justify-between rounded-2xl border border-amber-700/60 bg-gradient-to-br from-amber-950/50 to-stone-900 p-6 transition-colors hover:border-amber-400"

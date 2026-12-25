@@ -12,6 +12,7 @@ import ExamCards from "@/components/exam/ExamCards";
 import FavoritesPanel from "@/components/favorites/FavoritesPanel";
 import { LAYOUT_CLASS, NodeTrail, PathHeader, PathUnitSection, QuestCard, SIDEBAR_CLASS, StatCard, usePathSelection, useUnitFolds, type NodeState, type UiNode } from "@/components/path/PathUI";
 import { BadgeCard, RankCard } from "@/components/path/RewardCards";
+import StudyPlanCard from "@/components/path/StudyPlanCard";
 import { MoreProblems } from "./LessonCards";
 import { Badges, dayLabel } from "./bits";
 
@@ -19,7 +20,7 @@ import { Badges, dayLabel } from "./bits";
 export default function TrainHome() {
   const p = useSyncExternalStore(subscribeAlgo, getAlgoProgress, getServerAlgoProgress);
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10">
+    <main className="flex w-full flex-1 flex-col pb-10">
       <PathHeader title="알고리즘-수련">
         <Link href="/dsa/path" className="hidden text-sm whitespace-nowrap text-stone-400 hover:text-amber-300 sm:block">
           던전 지도
@@ -33,16 +34,19 @@ export default function TrainHome() {
       ) : (
         <div className={LAYOUT_CLASS}>
           <div className="space-y-8">
+            <StudyPlanCard track="dsa" />
             <Today progress={p} />
             <Topics progress={p} />
           </div>
           <Sidebar progress={p} />
         </div>
       )}
-      <ExamCards track="algo" progress={p ?? null} />
-      <Link href="/rehearsal" className="m-4 rounded-xl border border-amber-700 px-4 py-3 text-amber-200 hover:bg-amber-950 sm:mx-6">
-        2차 대비 혼합 보스전 · 120분 도전 →
-      </Link>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-6 lg:px-10">
+        <ExamCards track="algo" progress={p ?? null} />
+        <Link href="/rehearsal" className="rounded-xl border border-amber-700 px-4 py-3 text-amber-200 hover:bg-amber-950">
+          2차 대비 혼합 보스전 · 120분 도전 →
+        </Link>
+      </div>
     </main>
   );
 }

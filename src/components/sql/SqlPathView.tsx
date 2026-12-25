@@ -12,12 +12,13 @@ import ExamCards from "@/components/exam/ExamCards";
 import FavoritesPanel from "@/components/favorites/FavoritesPanel";
 import DialectToggle, { useSqlDialect } from "./DialectToggle";
 import { LAYOUT_CLASS, NodeTrail, PathHeader, QuestCard, SIDEBAR_CLASS, StatCard, PathUnitSection, usePathSelection, useUnitFolds, type UiNode } from "@/components/path/PathUI";
+import StudyPlanCard from "@/components/path/StudyPlanCard";
 
 export default function SqlPathView() {
   const p = useSyncExternalStore(subscribeAlgo, getAlgoProgress, getServerAlgoProgress);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+    <main className="flex w-full flex-1 flex-col pb-10">
       <PathHeader title="SQL 수련">
         <a href="#fav-sql" className="text-sm text-stone-400 hover:text-amber-300" title="즐겨찾기" aria-label="즐겨찾기로 이동">
           ⭐{p && p.favorites.length ? <span className="ml-0.5 text-xs tabular-nums">{p.favorites.filter((f) => f.track === "sql").length}</span> : null}
@@ -31,15 +32,19 @@ export default function SqlPathView() {
         <div className="flex-1" />
       ) : (
         <>
-          <DialectToggle note className="px-4 pt-4 sm:px-6" />
+          <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-10">
+            <DialectToggle note />
+          </div>
           <div className={LAYOUT_CLASS}>
             <Path progress={p} />
             <Sidebar progress={p} />
           </div>
         </>
       )}
-      <ExamCards track="sql" progress={p ?? null} />
-      <Link href="/rehearsal" className="m-4 rounded-xl border border-amber-700 px-4 py-3 text-amber-200 hover:bg-amber-950">2차 대비 혼합 보스전 · 120분 도전 →</Link>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-6 lg:px-10">
+        <ExamCards track="sql" progress={p ?? null} />
+        <Link href="/rehearsal" className="rounded-xl border border-amber-700 px-4 py-3 text-amber-200 hover:bg-amber-950">2차 대비 혼합 보스전 · 120분 도전 →</Link>
+      </div>
     </main>
   );
 }
@@ -56,6 +61,7 @@ function Path({ progress }: { progress: AlgoProgress }) {
 
   return (
     <div className="space-y-4">
+      <StudyPlanCard track="sql" />
       <PathUnitSection
         id="unit-sheet"
         fold={fold("sheet")}

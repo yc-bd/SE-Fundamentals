@@ -37,7 +37,7 @@ export default function PathView() {
   const p = useSyncExternalStore(subscribeAlgo, getAlgoProgress, getServerAlgoProgress);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+    <main className="flex w-full flex-1 flex-col pb-10">
       <PathHeader title="기초 레벨" back="/dsa" backLabel="알고리즘-수련으로">
         {p && p.missed.length ? (
           <Link href="/dsa/rematch" className="text-sm whitespace-nowrap text-rose-300 hover:text-rose-200" title="복수전: 틀린 문제 다시 풀기" aria-label={`복수전, 틀린 문제 ${p.missed.length}개`}>
