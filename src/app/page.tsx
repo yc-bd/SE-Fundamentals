@@ -1,0 +1,79 @@
+import Link from "next/link";
+
+export default function Home() {
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-10 px-4 py-12 sm:px-6">
+      <header className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold tracking-widest text-amber-500 uppercase">SW Maestro Coding Test</p>
+          <Link href="/profile" className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-amber-600 hover:text-amber-300">
+            👤 내 기록
+          </Link>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-stone-100 sm:text-4xl">DSA · SQL 수련장</h1>
+        <p className="max-w-2xl text-stone-400">
+          SW마에스트로 1·2차 코딩테스트(Python 알고리즘 4문제 + SQL 1문제) 대비 전용 학습장입니다. 파이썬과 SQL 모두 브라우저 안에서 바로 실행·채점돼요.
+        </p>
+      </header>
+
+      <section aria-label="학습 트랙" className="grid gap-4 sm:grid-cols-2">
+        <Link
+          href="/dsa"
+          className="group flex flex-col justify-between rounded-2xl border border-amber-700/60 bg-gradient-to-br from-amber-950/50 to-stone-900 p-6 transition-colors hover:border-amber-400"
+        >
+          <div className="space-y-2">
+            <span className="inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">Python · 핵심 11장</span>
+            <h2 className="text-2xl font-bold text-stone-100">DSA 수련</h2>
+            <p className="text-sm leading-6 text-stone-400">
+              0장 파이썬 손 풀기 던전부터 1~11장 핵심 로드맵까지. 한 줄 코드 해설, 몸풀기 퀴즈, 챕터 보스전, 7일 뒤 재풀이로 실전 감각을 익혀요.
+            </p>
+          </div>
+          <div className="mt-6 flex items-center justify-between text-sm font-semibold text-amber-400 group-hover:text-amber-300">
+            <span>DSA 시작하기</span>
+            <span aria-hidden>→</span>
+          </div>
+        </Link>
+
+        <Link
+          href="/sql"
+          className="group flex flex-col justify-between rounded-2xl border border-emerald-700/50 bg-gradient-to-br from-emerald-950/40 to-stone-900 p-6 transition-colors hover:border-emerald-400"
+        >
+          <div className="space-y-2">
+            <span className="inline-block rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">MySQL · PostgreSQL</span>
+            <h2 className="text-2xl font-bold text-stone-100">SQL 수련</h2>
+            <p className="text-sm leading-6 text-stone-400">
+              SELECT, GROUP BY, JOIN, 서브쿼리, 윈도 함수까지. 브라우저 내장 SQL 엔진으로 쿼리를 바로 돌려 보고 채점해요.
+            </p>
+          </div>
+          <div className="mt-6 flex items-center justify-between text-sm font-semibold text-emerald-400 group-hover:text-emerald-300">
+            <span>SQL 시작하기</span>
+            <span aria-hidden>→</span>
+          </div>
+        </Link>
+      </section>
+
+      <section aria-label="바로가기" className="grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/dsa/path"
+          className="flex items-center justify-between gap-3 rounded-xl border border-stone-800 bg-stone-900/60 px-4 py-3.5 text-sm hover:border-amber-500"
+        >
+          <span>
+            <span className="block font-semibold text-stone-100">🗓️ 9주 커리큘럼 던전 (/dsa/path)</span>
+            <span className="text-xs text-stone-400">주차별 목표 · 단계별 손코딩 · SQL 통합 경로</span>
+          </span>
+          <span className="text-amber-400" aria-hidden>→</span>
+        </Link>
+        <Link
+          href="/rehearsal"
+          className="flex items-center justify-between gap-3 rounded-xl border border-amber-800/60 bg-amber-950/20 px-4 py-3.5 text-sm hover:border-amber-500"
+        >
+          <span>
+            <span className="block font-semibold text-amber-200">⏱️ 120분 실전 혼합 보스전</span>
+            <span className="text-xs text-stone-400">알고리즘 4문제 + SQL 1문제 타임어택</span>
+          </span>
+          <span className="text-amber-400" aria-hidden>→</span>
+        </Link>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,5 @@
+# Needed by the MariaDB engine (threads require a cross-origin isolated page).
+# next.config.ts sends the same headers in development.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp

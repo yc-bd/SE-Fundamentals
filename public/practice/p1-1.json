@@ -1,0 +1,1 @@
+{"tests": [{"input": "3 9 -2\n", "output": "-2 9 10"}, {"input": "5 5 5\n", "output": "5 5 15"}, {"input": "-1000 0 1000\n", "output": "-1000 1000 0"}, {"input": "7 1 4\n", "output": "1 7 12"}]}

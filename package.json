@@ -1,0 +1,35 @@
+{
+  "name": "learn_game",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "verify:algo": "vitest run --config scripts/vitest.check.config.ts",
+    "build:static": "node -e \"process.env.STATIC_EXPORT='1';require('child_process').execSync('next build',{stdio:'inherit',env:process.env})\"",
+    "deploy": "npm run build:static && npx wrangler@4 deploy"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@adrianfalleiro/mariadb-wasm": "0.1.2",
+    "@electric-sql/pglite": "0.6.4",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

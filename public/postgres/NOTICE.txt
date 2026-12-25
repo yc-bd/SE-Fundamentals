@@ -1,0 +1,5 @@
+PGlite: PostgreSQL compiled to WebAssembly.
+Package: @electric-sql/pglite 0.6.4 (https://github.com/electric-sql/pglite), see LICENSE.txt.
+PostgreSQL itself is under the PostgreSQL License (https://www.postgresql.org/about/licence/).
+Changes made here: source map comments removed, unused files left out,
+worker.mjs added (scripts/vendor-pglite.mjs in this site's repository).

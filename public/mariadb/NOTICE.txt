@@ -1,0 +1,6 @@
+MariaDB Server compiled to WebAssembly (GPL-2.0-only).
+Package: @adrianfalleiro/mariadb-wasm 0.1.2 (https://github.com/adrianfalleiro/mariadb-wasm)
+Source code and build scripts: https://registry.npmjs.org/@adrianfalleiro/mariadb-wasm/-/mariadb-wasm-0.1.2.tgz (source/)
+MariaDB source revision: see build-manifest.json. Licenses: see licenses/.
+Change made here: worker.mjs returns result rows as arrays instead of objects
+(scripts/vendor-mariadb.mjs in this site's repository).

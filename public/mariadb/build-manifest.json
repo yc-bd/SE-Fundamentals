@@ -1,0 +1,19 @@
+{
+  "mariadbRevision": "bf9193a939f515e95dd8def1a5468088c91cede6",
+  "mariadbTag": "mariadb-11.8.9",
+  "emscriptenVersion": "6.0.5",
+  "nodeVersion": "v24.21.0",
+  "cmakeVersion": "cmake version 3.31.6",
+  "buildType": "release",
+  "scriptsSha256": "129d41766b48b3d260dd3d5541f822b334213af315da05c656b45874f8b937a8",
+  "artifacts": {
+    "mariadb.mjs": {
+      "bytes": 130452,
+      "sha256": "dd239c34c7258ffe05f0fe95f6072f52aca45f223ef5b8df9f0f40da46c8af0c"
+    },
+    "mariadb.wasm": {
+      "bytes": 13301353,
+      "sha256": "042862ec64bb0715a57b4a0178784e6324151350064e2912a2ac3230e32c5af6"
+    }
+  }
+}
