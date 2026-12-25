@@ -7,7 +7,7 @@
  *   runner works offline after it has loaded once.
  * Progress lives in localStorage; the sync API (/api/*) is never cached.
  */
-const VERSION = "se-fundamentals-v1";
+const VERSION = "se-fundamentals-v2";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 // The 13 MB SQL engine: kept across site versions. Bump when public/mariadb changes.

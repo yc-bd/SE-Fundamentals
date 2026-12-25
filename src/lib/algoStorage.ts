@@ -1,4 +1,5 @@
 import { addDay, dayKey, DEFAULT_GOAL, XP, type DayStats } from "@/games/algo/gamify";
+import { DEFAULT_PLAN_WEEKS, isPlanDuration, type PlanDuration } from "@/games/algo/plan";
 import { examXp, type ExamItem } from "@/games/exam/exams";
 import type { Dialect } from "@/games/sql/dialect";
 import { applyNote, type NoteLines, type ReviewNote, type SolveResult } from "@/games/algo/review";
@@ -94,6 +95,10 @@ export interface AlgoProgress {
   reviewNotes: Record<string, ReviewNote>;
   /** Which SQL the learner studies on the SQL pages. */
   sqlDialect: Dialect;
+  /** Selected study plan duration in weeks (4, 6, 8, or 12). */
+  planWeeks: PlanDuration;
+  /** Calendar day (YYYY-MM-DD) when the study plan started, or null if not set yet. */
+  planStartedAt: string | null;
 }
 
 /** A bookmarked page. Keyed by href; title and label are stored so the list needs no problem data. */
@@ -112,7 +117,7 @@ export interface Favorite {
 const KEY = "se-fundamentals:progress:v1";
 const LEGACY_KEY = "cgg:algo:v1";
 const SEED_FLAG = "se-fundamentals:sql-seed:v1";
-const EMPTY: AlgoProgress = { version: 1, solved: [], attempts: {}, drafts: {}, revealed: {}, basics: [], lessons: [], xp: 0, days: {}, goal: DEFAULT_GOAL, start: null, sqlSolved: [], sqlDrafts: {}, sqlRevealed: {}, examRuns: {}, examBest: {}, examCount: {}, favorites: [], mockSolved: [], missed: [], outsideSolved: [], trainSolved: [], trainWork: {}, trainTimer: null, reviewNotes: {}, sqlDialect: "mysql" };
+const EMPTY: AlgoProgress = { version: 1, solved: [], attempts: {}, drafts: {}, revealed: {}, basics: [], lessons: [], xp: 0, days: {}, goal: DEFAULT_GOAL, start: null, sqlSolved: [], sqlDrafts: {}, sqlRevealed: {}, examRuns: {}, examBest: {}, examCount: {}, favorites: [], mockSolved: [], missed: [], outsideSolved: [], trainSolved: [], trainWork: {}, trainTimer: null, reviewNotes: {}, sqlDialect: "mysql", planWeeks: DEFAULT_PLAN_WEEKS, planStartedAt: null };
 
 let cachedRaw: string | null = null;
 let cached: AlgoProgress = EMPTY;
@@ -135,6 +140,8 @@ function normalize(parsed: Partial<AlgoProgress>): AlgoProgress {
     favorites: Array.isArray(parsed.favorites)
       ? parsed.favorites.map((f) => ({ ...f, href: typeof f.href === "string" ? f.href.replace(/^\/algo(?=\/|$)/, "/dsa") : f.href }))
       : EMPTY.favorites,
+    planWeeks: isPlanDuration(parsed.planWeeks) ? parsed.planWeeks : EMPTY.planWeeks,
+    planStartedAt: typeof parsed.planStartedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.planStartedAt) ? parsed.planStartedAt : EMPTY.planStartedAt,
   };
   return merged;
 }
@@ -289,6 +296,15 @@ export function setGoal(goal: number) {
 
 export function setStart(start: 0 | 1) {
   write({ ...read(), start });
+}
+
+export function setPlanWeeks(planWeeks: PlanDuration) {
+  const p = read();
+  write({ ...p, planWeeks, planStartedAt: p.planStartedAt ?? dayKey() });
+}
+
+export function resetPlanStart(startDay: string = dayKey()) {
+  write({ ...read(), planStartedAt: startDay });
 }
 
 /** SQL game: accepted submission. Returns the XP gained (first accept only). */

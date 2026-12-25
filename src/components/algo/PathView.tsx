@@ -9,7 +9,7 @@ import { weekOf } from "@/games/algo/plan";
 import { programmersFor } from "@/games/algo/practice";
 import { getSqlProblem } from "@/games/sql/levels";
 import { BadgeCard, RankCard } from "@/components/path/RewardCards";
-import { getAlgoProgress, getServerAlgoProgress, setStart, subscribeAlgo, type AlgoProgress } from "@/lib/algoStorage";
+import { getAlgoProgress, getServerAlgoProgress, subscribeAlgo, type AlgoProgress } from "@/lib/algoStorage";
 import { LAYOUT_CLASS, NodeTrail, PathHeader, QuestCard, SIDEBAR_CLASS, StatCard, PathUnitSection, usePathSelection, useUnitFolds, type UiNode } from "@/components/path/PathUI";
 import FavoritesPanel from "@/components/favorites/FavoritesPanel";
 import { drillsOfLevel } from "@/games/algo/bank";
@@ -89,7 +89,7 @@ function Path({ progress }: { progress: AlgoProgress }) {
           boss: n.kind === "boss",
           links: outsideLinks(n),
         }));
-        const week = weekOf(unit.level);
+        const week = weekOf(unit.level, progress.planWeeks);
         const main = nodes.filter((_, k) => !unit.nodes[k].section);
         const sections = (["drill", "sql", "exam"] as const).filter((s) => unit.nodes.some((n) => n.section === s));
         const worlds = CAMP_WORLDS.filter((w) => unit.nodes.some((n) => n.world === w.id));
@@ -104,7 +104,7 @@ function Path({ progress }: { progress: AlgoProgress }) {
             open={open}
             done={done}
             total={unit.nodes.length}
-            lockedHint={unlockHint(unit.level)}
+            lockedHint={unlockHint()}
           >
             {worlds.length ? (
               worlds.map((w) => {
@@ -137,13 +137,8 @@ function Path({ progress }: { progress: AlgoProgress }) {
           <p className="font-semibold text-stone-200">
             🔒 다음은 <span className="tabular-nums">{stepLabel(next.level)}</span> · {next.name}
           </p>
-          <p className="text-sm text-stone-400">{unlockHint(next.level)}</p>
+          <p className="text-sm text-stone-400">{unlockHint()}</p>
           <div className="flex flex-wrap justify-center gap-2 text-sm">
-            {next.level === 2 ? (
-              <button type="button" onClick={() => setStart(1)} className="rounded-lg border border-amber-700 px-3 py-1.5 font-medium text-amber-200 hover:bg-amber-950">
-                파이썬은 익숙해요, 2단계부터 풀기
-              </button>
-            ) : null}
             <button type="button" aria-expanded={preview} onClick={() => setPreview(!preview)} className="rounded-lg px-3 py-1.5 text-stone-400 hover:bg-stone-800 hover:text-stone-200">
               {preview ? "잠긴 단계 숨기기" : "잠긴 단계 미리 보기"}
             </button>
@@ -154,7 +149,7 @@ function Path({ progress }: { progress: AlgoProgress }) {
   );
 }
 
-const unlockHint = (level: number) => (level === 2 ? "1단계의 네 구역이 한 단계만 남으면 열려요. 보스를 잡으면 그 구역은 끝난 것으로 쳐요." : "바로 앞 단계의 코테 문제가 하나만 남으면 열려요.");
+const unlockHint = () => "바로 앞 단계의 코테 문제가 하나만 남으면 열려요.";
 
 function WorldHeader({ icon, name, goal, cleared, clearedLabel = "정복" }: { icon: string; name: string; goal: string; cleared: boolean; clearedLabel?: string }) {
   return (

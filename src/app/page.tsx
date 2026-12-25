@@ -50,6 +50,34 @@ export default function Home() {
             <span aria-hidden>→</span>
           </div>
         </Link>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-stone-800/90 bg-stone-900/45 p-6 opacity-80">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-block rounded-md bg-stone-800 px-2 py-0.5 text-xs font-semibold text-stone-400">HTTP · TCP/IP · DNS</span>
+              <span className="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-xs font-medium text-stone-300">준비 중</span>
+            </div>
+            <h2 className="text-2xl font-bold text-stone-300">네트워크</h2>
+            <p className="text-sm leading-6 text-stone-500">
+              HTTP/HTTPS, TCP/UDP, DNS, TLS, REST·WebSocket까지 웹·백엔드 개발의 핵심 네트워크 원리를 다져요.
+            </p>
+          </div>
+          <div className="mt-6 text-sm font-medium text-stone-500">준비 중</div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-stone-800/90 bg-stone-900/45 p-6 opacity-80">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-block rounded-md bg-stone-800 px-2 py-0.5 text-xs font-semibold text-stone-400">확장성 · 캐시 · 분산 시스템</span>
+              <span className="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-xs font-medium text-stone-300">준비 중</span>
+            </div>
+            <h2 className="text-2xl font-bold text-stone-300">시스템 아키텍처</h2>
+            <p className="text-sm leading-6 text-stone-500">
+              로드밸런싱, 캐싱, DB 복제·샤딩, 메시지 큐, 장애 대응까지 대규모 서비스 설계의 기초를 익혀요.
+            </p>
+          </div>
+          <div className="mt-6 text-sm font-medium text-stone-500">준비 중</div>
+        </div>
       </section>
 
       <section aria-label="바로가기" className="grid gap-3 sm:grid-cols-2">
@@ -58,8 +86,8 @@ export default function Home() {
           className="flex items-center justify-between gap-3 rounded-xl border border-stone-800 bg-stone-900/60 px-4 py-3.5 text-sm hover:border-amber-500"
         >
           <span>
-            <span className="block font-semibold text-stone-100">🗓️ 9주 커리큘럼 던전 (/dsa/path)</span>
-            <span className="text-xs text-stone-400">주차별 목표 · 단계별 손코딩 · SQL 통합 경로</span>
+            <span className="block font-semibold text-stone-100">🗓️ 맞춤 커리큘럼 던전 (/dsa/path)</span>
+            <span className="text-xs text-stone-400">4·6·8·12주 일정 선택 · 단계별 손코딩 · SQL 통합 경로</span>
           </span>
           <span className="text-amber-400" aria-hidden>→</span>
         </Link>

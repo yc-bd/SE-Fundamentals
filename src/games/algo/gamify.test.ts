@@ -30,9 +30,16 @@ describe("streak and quests", () => {
 });
 
 describe("learning path", () => {
-  it("starts at the first syntax step, or at level 2 when chosen", () => {
-    expect(Object.entries(pathStates(empty)).find(([, s]) => s === "current")?.[0]).toBe("quiz:c0-0a");
-    expect(Object.entries(pathStates({ ...empty, start: 1 })).find(([, s]) => s === "current")?.[0]).toBe("quiz:c2-1");
+  it("starts at the first syntax step with levels 0, 1 and 2 open, or jumps to level 2", () => {
+    const s = pathStates(empty);
+    expect(s["quiz:c0-0a"]).toBe("current");
+    expect(s["quiz:w1-1"]).toBe("open");
+    expect(s["quiz:c2-1"]).toBe("open");
+    expect(s["practice:p2-1"]).toBe("locked");
+    expect(Object.entries(pathStates({ ...empty, start: 1 })).find(([, st]) => st === "current")?.[0]).toBe("quiz:c2-1");
+    const jumped = { ...empty, lessons: ["c2-1"] };
+    expect(startUnit(jumped)).toBe(2);
+    expect(pathStates(jumped)["practice:p2-1"]).toBe("current");
   });
   it("opens steps in order inside a unit and units after solving the previous one", () => {
     const s = pathStates({ ...empty, start: 1 });
@@ -98,8 +105,9 @@ describe("units unfolded at first", () => {
     const refs = (...kinds: string[]) => done.filter((n) => kinds.includes(n.kind)).map((n) => n.ref);
     return { solved: refs("solve"), basics: refs("practice"), lessons: refs("learn", "quiz", "boss"), examBest: Object.fromEntries(refs("exam").map((r) => [r, {}])), sqlSolved: refs("sql"), mockSolved: refs("drill").map((r) => `mock:${r}`), start: 0 };
   };
-  it("is the lowest unfinished level", () => {
-    expect(levels(empty)).toEqual([0]);
+  it("is the lowest unfinished level, and both 0 and 2 when fresh", () => {
+    expect(levels(empty)).toEqual([0, 2]);
+    expect(levels({ ...empty, lessons: ["c2-1"] })).toEqual([2]);
     expect(levels({ ...empty, start: 1 })).toEqual([2]);
     expect(levels(through(5))).toEqual([3]);
     expect(levels(through(12))).toEqual([]);
@@ -119,14 +127,14 @@ describe("units unfolded at first", () => {
 describe("the page grows with the learner", () => {
   const shown = (p: PathProgress) => shownUnits(p).shown.map((u) => u.level);
   const camp = (n: number): PathProgress => ({ ...empty, start: 0, lessons: ["b1", "b2", "b3", "b4"].slice(0, n) });
-  it("shows only the cheatsheet, level 0 and level 1 at first", () => {
-    expect(shown(empty)).toEqual([-1, 0, 1]);
-    expect(shownUnits(empty).next?.level).toBe(2);
-    expect(unitOpen(2, camp(3))).toBe(false);
+  it("shows cheatsheet, level 0, level 1 and level 2 open from the start", () => {
+    expect(unitOpen(2, empty)).toBe(true);
+    expect(shown(empty)).toEqual([-1, 0, 1, 2]);
+    expect(shownUnits(empty).next?.level).toBe(5);
   });
-  it("adds level 2 after the four worlds, or when asked to skip", () => {
+  it("keeps level 2 open regardless of camp progress", () => {
+    expect(unitOpen(2, camp(3))).toBe(true);
     expect(shown(camp(4))).toEqual([-1, 0, 1, 2]);
-    expect(unitOpen(2, { ...camp(3), lessons: [...camp(3).lessons, "w4-1", "w4-2", "w4-3"], basics: ["p0-4"] })).toBe(true);
     expect(shown({ ...empty, start: 1 })).toEqual([-1, 0, 1, 2]);
   });
   it("adds later levels one by one and ends without a next", () => {

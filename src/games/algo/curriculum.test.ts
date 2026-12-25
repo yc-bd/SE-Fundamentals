@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { ALL_PRACTICES } from "./chapters";
 import { PROBLEMS } from "./levels";
 import { PATH, nextNode, unitOpen } from "./path";
-import { PLAN, planWeekOn } from "./plan";
+import { PLAN_DURATIONS, datedPlan, planFor, planWeekOn, weekOf } from "./plan";
 import { PRACTICE, programmersFor } from "./practice";
 import { getSqlProblem } from "../sql/levels";
 import { buildQuiz } from "./quiz";
@@ -36,12 +36,33 @@ it("asks for more hand-written code than quizzes and lessons", () => {
   expect(written).toBeGreaterThan(nodes.filter(n => ["learn", "quiz", "boss"].includes(n.kind)).length);
 });
 
-it("plans every unit exactly once, in path order, over nine back-to-back weeks", () => {
-  expect(PLAN.flatMap(w => w.levels)).toEqual(PATH.slice(1).map(u => u.level));
-  expect(PLAN.map(w => w.week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  PLAN.slice(1).forEach((w, i) => expect(Date.parse(w.from) - Date.parse(PLAN[i].to), w.from).toBe(86_400_000));
-  expect(planWeekOn("2027-01-07")?.week).toBe(2);
-  expect(planWeekOn("2027-03-20")).toBeNull();
+it("plans every unit exactly once, in path order, across all selectable durations", () => {
+  const pathLevels = PATH.slice(1).map((u) => u.level);
+  for (const duration of PLAN_DURATIONS) {
+    const plan = planFor(duration);
+    expect(plan.flatMap((w) => w.levels), `${duration}w levels`).toEqual(pathLevels);
+    expect(plan.map((w) => w.week), `${duration}w week numbers`).toEqual(Array.from({ length: duration }, (_, i) => i + 1));
+
+    const dated = datedPlan(duration, "2026-12-25");
+    expect(dated).toHaveLength(duration);
+    expect(dated[0].from).toBe("2026-12-25");
+    for (let i = 0; i < dated.length; i++) {
+      expect(Date.parse(dated[i].to) - Date.parse(dated[i].from), `${duration}w week ${i + 1} span`).toBe(6 * 86_400_000);
+      if (i > 0) expect(Date.parse(dated[i].from) - Date.parse(dated[i - 1].to), `${duration}w gap ${i + 1}`).toBe(86_400_000);
+    }
+
+    expect(planWeekOn("2026-12-24", duration, "2026-12-25")).toBeNull();
+    expect(planWeekOn("2026-12-25", duration, "2026-12-25")?.week).toBe(1);
+    expect(planWeekOn(dated[0].to, duration, "2026-12-25")?.week).toBe(1);
+    expect(planWeekOn(dated.at(-1)!.to, duration, "2026-12-25")?.week).toBe(duration);
+    expect(planWeekOn("2027-06-01", duration, "2026-12-25")).toBeNull();
+
+    for (const lvl of pathLevels) {
+      const w = weekOf(lvl, duration);
+      expect(w, `${duration}w level ${lvl}`).toBeGreaterThanOrEqual(1);
+      expect(w, `${duration}w level ${lvl}`).toBeLessThanOrEqual(duration);
+    }
+  }
 });
 
 it("leads from level 0 to the first world of level 1", () => {

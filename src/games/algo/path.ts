@@ -18,7 +18,7 @@ import { sqlCoreOf, sqlLevelUnlocked, sqlSolveXp } from "../sql/levels";
 import { CHAPTERS, getConceptLesson, getPractice } from "./chapters";
 import { CAMP_WORLDS, getCampBoss, getCampStage, type CampWorld } from "./camp";
 import { CHEATSHEET_ID, CHEATSHEET_TITLE, SYNTAX_LESSONS } from "./syntax";
-import { MAY_WAIT, unfoldedAtFirst } from "../path/units";
+import { unfoldedAtFirst } from "../path/units";
 import { checkpointsAfter, examSize, examXp } from "../exam/exams";
 
 export type NodeKind = "learn" | "practice" | "quiz" | "solve" | "sheet" | "exam" | "boss" | "drill" | "sql";
@@ -218,14 +218,15 @@ const beyond = (level: number, p: PathProgress) => ALL_NODES.some((n) => n.unit 
 /** Something was done here before the units were reordered: never lock such a unit again. */
 const startedUnit = (level: number, p: PathProgress) => ALL_NODES.some((n) => n.unit === level && OWN_KINDS.includes(n.kind) && isDone(n, p));
 
+const hasOwnDone = (level: number, p: PathProgress) =>
+  PATH.find((u) => u.level === level)!.nodes.some((n) => OWN_KINDS.includes(n.kind) && isDone(n, p));
+
 /**
- * Levels 0 and 1 are always open. Level 2 opens with one step of level 1's
- * main worlds left, or when the learner asked to skip ahead or is already
- * past it. Later units follow the problems of the unit before.
+ * Levels 0, 1 and 2 are always open from the start. Later units follow the
+ * problems of the unit before (or stay open once already started).
  */
 export function unitOpen(level: number, p: PathProgress): boolean {
-  if (level !== 2) return isLevelUnlocked(level, p.solved) || startedUnit(level, p);
-  return startUnit(p) === 2 || beyond(2, p) || stepsLeft(PATH.find((u) => u.level === 1)!, p) <= MAY_WAIT;
+  return isLevelUnlocked(level, p.solved) || startedUnit(level, p);
 }
 
 /**
@@ -241,11 +242,13 @@ export type NodeState = "done" | "current" | "open" | "locked";
 
 /**
  * Where "next" starts looking. Stored choice 1 means straight to the problems
- * (level 2). Someone who was past level 0 before it existed is not sent back.
+ * (level 2). Someone who jumps straight into level 2 or was past level 0 before
+ * it existed is not sent back.
  */
 export function startUnit(p: PathProgress): 0 | 1 | 2 {
   if ((p.start ?? Number(p.solved.some((id) => !id.startsWith("1-")))) !== 0) return 2;
-  return (beyond(1, p) || p.solved.length > 0) && !PATH.find((u) => u.level === 0)!.nodes.some((n) => isDone(n, p)) ? 1 : 0;
+  if (p.start === null && beyond(2, p) && !hasOwnDone(0, p) && !hasOwnDone(1, p)) return 2;
+  return (beyond(1, p) || p.solved.length > 0) && !hasOwnDone(0, p) ? 1 : 0;
 }
 
 export function pathStates(p: PathProgress): Record<string, NodeState> {
@@ -268,11 +271,15 @@ export function pathStates(p: PathProgress): Record<string, NodeState> {
 }
 
 /**
- * Names of the units shown unfolded at first: the lowest unfinished level, and
- * the level after it once only the last problem of the lowest one is left.
- * The cheatsheet starts folded.
+ * Names of the units unfolded at first: for a fresh learner, both level 0 and
+ * level 2 start open so either entry point is immediately clickable. Otherwise
+ * the lowest unfinished level, and the level after it once only the last
+ * problem of the lowest one is left. The cheatsheet starts folded.
  */
 export function defaultOpenUnits(p: PathProgress): string[] {
+  if (p.start === null && !hasOwnDone(0, p) && !hasOwnDone(1, p) && !beyond(2, p)) {
+    return [PATH.find((u) => u.level === 0)!.name, PATH.find((u) => u.level === 2)!.name];
+  }
   const from = startUnit(p);
   // From level 2 on only the chapter problems count: extra problems, SQL and exams may wait too.
   return unfoldedAtFirst(
