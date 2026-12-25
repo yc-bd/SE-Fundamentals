@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getCampBoss, getCampStage } from "@/games/algo/camp";
 import { getConceptLesson, getPractice } from "@/games/algo/chapters";
 import { getPyChapter, PY_CHAPTERS, PY_CHEAT_ORDER, PY_SUBMIT_CHECKLIST, type PyCheatChapter, type PyCheatExample } from "@/games/algo/cheatsheet";
@@ -10,6 +10,7 @@ import { CHEATSHEET_TITLE } from "@/games/algo/syntax";
 import { sameOutput } from "@/games/algo/util";
 import { visitCheatsheet } from "@/lib/algoStorage";
 import BigOTables from "./BigOTables";
+import CheatsheetProView from "./CheatsheetProView";
 import TopStats from "./TopStats";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
 import { bootRunner, runPython, type RunOutput } from "./pyRunner";
@@ -29,10 +30,45 @@ function learnLabel(id: string): string {
   return `${stepLabel(lesson.level)} · ${lesson.title}`;
 }
 
+type SheetMode = "beginner" | "pro";
+const MODE_KEY = "py_cheatsheet_mode";
+const MODE_EVENT = "py_cheatsheet_mode_change";
+
+function subscribeMode(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === MODE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(MODE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(MODE_EVENT, onChange);
+  };
+}
+
+function getModeSnapshot(): SheetMode {
+  try {
+    return window.localStorage.getItem(MODE_KEY) === "pro" ? "pro" : "beginner";
+  } catch {
+    return "beginner";
+  }
+}
+
 export default function AlgoCheatsheetView() {
+  const mode = useSyncExternalStore(subscribeMode, getModeSnapshot, () => "beginner");
+
   useEffect(() => {
     visitCheatsheet();
   }, []);
+
+  const switchMode = (next: SheetMode) => {
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+      window.dispatchEvent(new Event(MODE_EVENT));
+    } catch {
+      /* ignore storage errors */
+    }
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -50,62 +86,104 @@ export default function AlgoCheatsheetView() {
           </div>
           <FavoriteButton fav={{ href: "/dsa/cheatsheet", title: CHEATSHEET_TITLE, track: "algo", label: "Cheatsheet" }} />
         </div>
-        <p className="max-w-3xl text-sm leading-6 text-stone-400">
-          도구 고르기와 시간 복잡도부터 파이썬 문법, 알고리즘까지 번호 순서로 모았어요. 막막하면 1장부터 보세요. 장마다 언제 쓰는지, 비용 표, 틀리기 쉬운 경우, 연습할 레슨이 있어요. 예제는
-          브라우저에서 바로 실행하거나 <span className="text-amber-300">한 줄씩 따라가</span> 볼 수 있어요.
-        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="Cheatsheet 모드 선택" className="inline-flex rounded-xl border border-stone-800 bg-stone-900/80 p-1">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "beginner"}
+              onClick={() => switchMode("beginner")}
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+                mode === "beginner" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200"
+              }`}
+            >
+              초보
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "pro"}
+              onClick={() => switchMode("pro")}
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+                mode === "pro" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200"
+              }`}
+            >
+              실전
+            </button>
+          </div>
+          <p className="text-sm text-stone-400">
+            {mode === "beginner"
+              ? "중학생 눈높이로 하나씩 풀어서 설명합니다. 예제는 바로 실행 · 한 줄씩 따라가 볼 수 있어요."
+              : "① 헷갈리는 것 → ② 암기 → ③ 어려운 것 순. 군더더기 없이 핵심만 모았어요."}
+          </p>
+        </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="목차" className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
-          <details className="group rounded-2xl border border-stone-800 bg-stone-900/60 p-3" open>
-            <summary className="cursor-pointer list-none text-sm font-semibold text-stone-200">
-              <span className="mr-1 inline-block text-stone-500 transition-transform group-open:rotate-90">▸</span>목차
-            </summary>
-            <ol className="mt-2 grid gap-0.5 text-sm sm:grid-cols-2 lg:grid-cols-1">
-              {PY_CHAPTERS.map((c, i) => (
-                <li key={c.id}>
-                  <a href={`#${c.id}`} className="flex gap-2 rounded-md px-2 py-1 text-stone-400 hover:bg-stone-800 hover:text-amber-300">
-                    <span className="w-5 shrink-0 text-right text-stone-600 tabular-nums">{i + 1}</span>
-                    <span className="min-w-0">{c.title}</span>
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a href="#checklist" className="flex gap-2 rounded-md px-2 py-1 text-stone-400 hover:bg-stone-800 hover:text-amber-300">
-                  <span className="w-5 shrink-0 text-right text-stone-600">✓</span>
-                  <span className="min-w-0">제출 전 체크리스트</span>
-                </a>
-              </li>
-            </ol>
-          </details>
-        </nav>
-
-        <div className="min-w-0 space-y-6">
-          {PY_CHEAT_ORDER.map(([id, learn], i) => (
-            <Chapter key={id} n={i + 1} chapter={getPyChapter(id)} learn={learn} />
-          ))}
-          <section id="checklist" className="scroll-mt-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5">
-            <h2 className="mb-3 text-lg font-semibold text-stone-100">제출 전 체크리스트</h2>
-            <ul className="grid gap-1.5 text-sm text-stone-300 sm:grid-cols-2">
-              {PY_SUBMIT_CHECKLIST.map((s) => (
-                <li key={s} className="flex gap-2 rounded-lg border border-stone-800 bg-stone-950/40 px-3 py-2">
-                  <span className="text-emerald-400">☐</span>
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+      {mode === "pro" ? (
+        <>
+          <CheatsheetProView />
           <div className="flex flex-wrap gap-3">
             <Link href="/dsa" className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-amber-400">
               알고리즘-수련으로 →
             </Link>
-            <a href="#signals" className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-amber-600">
+            <a href="#pro-top" className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-amber-600">
               ↑ 맨 위로
             </a>
           </div>
+        </>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+          <nav aria-label="목차" className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
+            <details className="group rounded-2xl border border-stone-800 bg-stone-900/60 p-3" open>
+              <summary className="cursor-pointer list-none text-sm font-semibold text-stone-200">
+                <span className="mr-1 inline-block text-stone-500 transition-transform group-open:rotate-90">▸</span>목차
+              </summary>
+              <ol className="mt-2 grid gap-0.5 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                {PY_CHAPTERS.map((c, i) => (
+                  <li key={c.id}>
+                    <a href={`#${c.id}`} className="flex gap-2 rounded-md px-2 py-1 text-stone-400 hover:bg-stone-800 hover:text-amber-300">
+                      <span className="w-5 shrink-0 text-right text-stone-600 tabular-nums">{i + 1}</span>
+                      <span className="min-w-0">{c.title}</span>
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href="#checklist" className="flex gap-2 rounded-md px-2 py-1 text-stone-400 hover:bg-stone-800 hover:text-amber-300">
+                    <span className="w-5 shrink-0 text-right text-stone-600">✓</span>
+                    <span className="min-w-0">제출 전 체크리스트</span>
+                  </a>
+                </li>
+              </ol>
+            </details>
+          </nav>
+
+          <div className="min-w-0 space-y-6">
+            {PY_CHEAT_ORDER.map(([id, learn], i) => (
+              <Chapter key={id} n={i + 1} chapter={getPyChapter(id)} learn={learn} />
+            ))}
+            <section id="checklist" className="scroll-mt-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5">
+              <h2 className="mb-3 text-lg font-semibold text-stone-100">제출 전 체크리스트</h2>
+              <ul className="grid gap-1.5 text-sm text-stone-300 sm:grid-cols-2">
+                {PY_SUBMIT_CHECKLIST.map((s) => (
+                  <li key={s} className="flex gap-2 rounded-lg border border-stone-800 bg-stone-950/40 px-3 py-2">
+                    <span className="text-emerald-400">☐</span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/dsa" className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-amber-400">
+                알고리즘-수련으로 →
+              </Link>
+              <a href="#signals" className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-amber-600">
+                ↑ 맨 위로
+              </a>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

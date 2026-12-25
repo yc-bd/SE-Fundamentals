@@ -47,14 +47,14 @@ const template = (title: string): PyCheatExample => {
   return { title: t.title, code: t.code, input: t.input, output: t.output, trace: [t.note] };
 };
 
-/** A chapter built from one of the older Python lessons (same examples and pitfalls). */
-function fromLesson(lessonId: string, id: string, when: string, rows: CheatRow[]): PyCheatChapter {
+/** A chapter built from one of the older Python lessons (same examples and pitfalls), with extra step-by-step explanations. */
+function fromLesson(lessonId: string, id: string, when: string, rows: CheatRow[], explain?: string[]): PyCheatChapter {
   const l = [...PY_ADV_LESSONS, ...TOOL_LESSONS].find((x) => x.id === lessonId)!;
   return {
     id,
     title: l.title,
     when,
-    explain: [`${l.summary}.`],
+    explain: explain ?? [`${l.summary}.`],
     rows,
     breaks: l.pitfalls,
     examples: l.examples.map((e) => ({ title: e.title, code: e.code, input: e.input, output: e.output, trace: e.explain })),
@@ -62,60 +62,124 @@ function fromLesson(lessonId: string, id: string, when: string, rows: CheatRow[]
 }
 
 const ADV_CHAPTERS: PyCheatChapter[] = [
-  fromLesson("py-1", "comprehension", "for + append 패턴, 2차원 리스트 만들기, 조건으로 거르기 · 바꾸기", [
-    { code: "[f(x) for x in a if cond(x)]", desc: "거르고(if) 바꾸기(f) — 결과가 짧아질 수 있어요", cost: "O(N)" },
-    { code: "[x if x > 0 else 0 for x in a]", desc: "값만 바꾸기 — 길이 그대로, else 필수", cost: "O(N)" },
-    { code: "[v for row in g for v in row]", desc: "2차원 펼치기 (for는 바깥 → 안쪽 순서)", cost: "O(NM)" },
-    { code: "[[0] * m for _ in range(n)]", desc: "2차원 만들기 ([[0] * m] * n은 금지)", cost: "O(NM)" },
-    { code: "{w: i for i, w in enumerate(keys)} / {x for x in a}", desc: "dict · set 컴프리헨션 (값 → 번호 표, 중복 제거)", cost: "O(N)" },
-    { code: "sum(x * x for x in a) / any(x > k for x in a)", desc: "괄호 없는 제너레이터: 리스트를 안 만들고, any/all은 일찍 멈춤", cost: "O(N)" },
-  ]),
-  fromLesson("py-2", "loops", "모든 쌍 비교, 격자 탐색, 찾으면 멈추기 — 그리고 반복 횟수 어림", [
-    { code: "for i in range(n):\n    for j in range(i + 1, n):", desc: "서로 다른 두 위치의 쌍을 한 번씩 (N(N−1)/2번)", cost: "O(N²)" },
-    { code: "def find(): ... return r, c", desc: "두 겹 반복을 한 번에 빠져나오기 (break는 한 겹만)" },
-    { code: "for ...:\n    if hit: break\nelse:\n    ...", desc: "for-else: break 없이 끝까지 돌았을 때만 실행" },
-    { code: "for d in range(2, int(n ** 0.5) + 1):", desc: "약수 · 소수 판정은 √n까지", cost: "O(√N)" },
-    { code: "a = [x for x in a if keep(x)]", desc: "돌면서 remove 하지 말고 남길 것만 새로", cost: "O(N)" },
-  ]),
-  fromLesson("py-3", "functional", "정렬 기준이 여러 개일 때, 리스트 여러 개를 나란히 다룰 때", [
-    { code: "a.sort(key=lambda x: (-x[1], x[0]))", desc: "여러 기준 정렬 (숫자는 −로 내림차순)", cost: "O(N log N)" },
-    { code: "max(a, key=len) / min(range(n), key=lambda i: (s[i], i))", desc: "기준으로 최대 · 최소 (동점이면 먼저 나온 것)", cost: "O(N)" },
-    { code: "for i, x in enumerate(a, start=1):", desc: "1부터 번호 붙이기" },
-    { code: "zip(a, b) / zip(*g) / zip(a, a[1:])", desc: "짝짓기 / 열 단위 / 이웃한 두 원소 (짧은 쪽에 맞춰 잘림)", cost: "O(N)" },
-    { code: "first, *rest = a / a, b = b, a + b", desc: "언패킹: 나누기, 동시에 바꾸기" },
-    { code: "any(...) / all(...)", desc: "하나라도 / 전부 — 빈 목록이면 False / True", cost: "O(N)" },
-  ]),
-  fromLesson("py-4", "reference", "백트래킹 결과 저장, 격자 복사, 함수에 리스트 넘기기", [
-    { code: "b = a", desc: "복사 아님: 같은 리스트에 이름 하나 더", cost: "O(1)" },
-    { code: "a[:] / list(a) / a.copy()", desc: "얕은 복사 (안쪽 리스트는 공유)", cost: "O(N)" },
-    { code: "[row[:] for row in g]", desc: "격자 복사 (행마다 새로)", cost: "O(NM)" },
-    { code: "copy.deepcopy(x)", desc: "깊은 복사 (느려요, 격자엔 행 복사가 나아요)" },
-    { code: "res.append(path[:])", desc: "백트래킹에서 '그 순간'을 저장" },
-    { code: "def f(x, bag=None):\n    if bag is None: bag = []", desc: "가변 기본값([]) 함정 피하기" },
-    { code: "''.join(parts)", desc: "문자열은 불변: 모아서 한 번에 붙이기", cost: "O(N)" },
-  ]),
+  fromLesson(
+    "py-1",
+    "comprehension",
+    "for + append 패턴, 2차원 리스트 만들기, 조건으로 거르기 · 바꾸기",
+    [
+      { code: "[f(x) for x in a if cond(x)]", desc: "거르고(if) 바꾸기(f) — 결과가 짧아질 수 있어요", cost: "O(N)" },
+      { code: "[x if x > 0 else 0 for x in a]", desc: "값만 바꾸기 — 길이 그대로, else 필수", cost: "O(N)" },
+      { code: "[v for row in g for v in row]", desc: "2차원 펼치기 (for는 바깥 → 안쪽 순서)", cost: "O(NM)" },
+      { code: "[[0] * m for _ in range(n)]", desc: "2차원 만들기 ([[0] * m] * n은 금지)", cost: "O(NM)" },
+      { code: "{w: i for i, w in enumerate(keys)} / {x for x in a}", desc: "dict · set 컴프리헨션 (값 → 번호 표, 중복 제거)", cost: "O(N)" },
+      { code: "sum(x * x for x in a) / any(x > k for x in a)", desc: "괄호 없는 제너레이터: 리스트를 안 만들고, any/all은 일찍 멈춤", cost: "O(N)" },
+    ],
+    [
+      "리스트 컴프리헨션은 '빈 리스트 만들고 → for문 돌면서 → append 하는 3줄'을 대괄호 [ ] 한 줄로 줄여 쓴 문법이에요.",
+      "읽는 순서는 오른쪽에서 왼쪽이 아니라 '가운데(for) → 조건(if) → 맨 앞(넣을 값)'이에요. 예를 들어 [x * 2 for x in a if x > 0]은 'a에서 x를 하나씩 꺼내 → 0보다 크면 → x * 2를 새 리스트에 넣어라'예요.",
+      "헷갈리는 포인트! if가 뒤에 오면 '걸러내기'(안 맞는 건 버림)라서 else가 없어요. 반면 if ~ else가 for 앞에 오면 '모든 값을 둘 중 하나로 바꾸기'라서 리스트 길이가 안 바뀌고 else를 꼭 써야 해요.",
+      "2차원 리스트를 만들 때 [[0] * m] * n이라고 쓰면 '똑같은 공책 1권을 n명이 같이 쓰는 것'과 같아요. 0번 행을 고치면 모든 행이 같이 바뀌어요. 반드시 [[0] * m for _ in range(n)]으로 '새 공책을 n권' 만드세요.",
+    ]
+  ),
+  fromLesson(
+    "py-2",
+    "loops",
+    "모든 쌍 비교, 격자 탐색, 찾으면 멈추기 — 그리고 반복 횟수 어림",
+    [
+      { code: "for i in range(n):\n    for j in range(i + 1, n):", desc: "서로 다른 두 위치의 쌍을 한 번씩 (N(N−1)/2번)", cost: "O(N²)" },
+      { code: "def find(): ... return r, c", desc: "두 겹 반복을 한 번에 빠져나오기 (break는 한 겹만)" },
+      { code: "for ...:\n    if hit: break\nelse:\n    ...", desc: "for-else: break 없이 끝까지 돌았을 때만 실행" },
+      { code: "for d in range(2, int(n ** 0.5) + 1):", desc: "약수 · 소수 판정은 √n까지", cost: "O(√N)" },
+      { code: "a = [x for x in a if keep(x)]", desc: "돌면서 remove 하지 말고 남길 것만 새로", cost: "O(N)" },
+    ],
+    [
+      "이중 for문은 시계의 시침과 분침 같아요. 바깥(i)이 한 칸 움직일 때 안쪽(j)이 한 바퀴를 다 돌아요. 그래서 바깥이 N번, 안쪽이 N번이면 총 N × N번 실행돼요.",
+      "반 친구들끼리 '서로 한 번씩 악수하기'를 셀 때, (철수, 영희)와 (영희, 철수)를 두 번 세거나 (철수, 철수)를 세면 안 되죠? 그럴 때 안쪽을 range(i + 1, n)으로 시작하면 딱 한 번씩만 짝지어져요.",
+      "파이썬의 break는 자기가 들어 있는 '가장 안쪽 for문 하나'만 멈춰요. 이중 for문에서 한 번에 나오고 싶으면 함수(def)로 감싸고 return을 쓰는 게 가장 깔끔해요.",
+      "코딩테스트에서 파이썬은 대략 1초에 1,000만~3,000만 번 정도 단순 계산해요. N이 10만인데 이중 for문(100억 번)을 돌리면 무조건 시간 초과예요!",
+    ]
+  ),
+  fromLesson(
+    "py-3",
+    "functional",
+    "정렬 기준이 여러 개일 때, 리스트 여러 개를 나란히 다룰 때",
+    [
+      { code: "a.sort(key=lambda x: (-x[1], x[0]))", desc: "여러 기준 정렬 (숫자는 −로 내림차순)", cost: "O(N log N)" },
+      { code: "max(a, key=len) / min(range(n), key=lambda i: (s[i], i))", desc: "기준으로 최대 · 최소 (동점이면 먼저 나온 것)", cost: "O(N)" },
+      { code: "for i, x in enumerate(a, start=1):", desc: "1부터 번호 붙이기" },
+      { code: "zip(a, b) / zip(*g) / zip(a, a[1:])", desc: "짝짓기 / 열 단위 / 이웃한 두 원소 (짧은 쪽에 맞춰 잘림)", cost: "O(N)" },
+      { code: "first, *rest = a / a, b = b, a + b", desc: "언패킹: 나누기, 동시에 바꾸기" },
+      { code: "any(...) / all(...)", desc: "하나라도 / 전부 — 빈 목록이면 False / True", cost: "O(N)" },
+    ],
+    [
+      "lambda는 '이름 없는 한 줄짜리 미니 함수'예요. lambda x: x[1]은 'x를 받으면 x[1]을 돌려줘라'라는 뜻이에요. 정렬 기준(key=)처럼 딱 한 번 쓰고 버릴 때 편해요.",
+      "enumerate(a)는 리스트의 물건마다 '번호표'를 붙여 줘요. range(len(a))로 번호를 만들고 a[i]를 다시 꺼내는 것보다 훨씬 짧고 실수가 적어요.",
+      "zip(a, b)는 옷의 지퍼처럼 두 리스트를 나란히 맞물려 한 쌍씩 꺼내 줘요. 길이가 다르면 짧은 쪽이 끝나는 순간 멈춰요.",
+      "a, b = b, a처럼 쉼표로 한 줄에 쓰면 파이썬이 오른쪽을 먼저 다 계산한 뒤 왼쪽에 동시에 넣어요. 그래서 임시 변수(temp)가 필요 없어요.",
+    ]
+  ),
+  fromLesson(
+    "py-4",
+    "reference",
+    "백트래킹 결과 저장, 격자 복사, 함수에 리스트 넘기기",
+    [
+      { code: "b = a", desc: "복사 아님: 같은 리스트에 이름 하나 더", cost: "O(1)" },
+      { code: "a[:] / list(a) / a.copy()", desc: "얕은 복사 (안쪽 리스트는 공유)", cost: "O(N)" },
+      { code: "[row[:] for row in g]", desc: "격자 복사 (행마다 새로)", cost: "O(NM)" },
+      { code: "copy.deepcopy(x)", desc: "깊은 복사 (느려요, 격자엔 행 복사가 나아요)" },
+      { code: "res.append(path[:])", desc: "백트래킹에서 '그 순간'을 저장" },
+      { code: "def f(x, bag=None):\n    if bag is None: bag = []", desc: "가변 기본값([]) 함정 피하기" },
+      { code: "''.join(parts)", desc: "문자열은 불변: 모아서 한 번에 붙이기", cost: "O(N)" },
+    ],
+    [
+      "파이썬에서 변수는 값을 담는 '상자'가 아니라 물건에 붙이는 '이름표'예요. b = a는 리스트를 새로 복사하는 게 아니라, 똑같은 리스트 하나에 'a'라는 이름표와 'b'라는 이름표를 같이 붙인 거예요.",
+      "그래서 b.append(99)를 하면 a를 출력해도 99가 들어 있어요! 진짜 복사본이 필요하면 a[:]처럼 새로 떠야 해요.",
+      "2차원 리스트(격자)는 '행 리스트들을 담은 바깥 리스트'예요. g[:]로 바깥만 복사하면 안쪽 행들은 여전히 같은 걸 가리켜요. [row[:] for row in g]처럼 각 행을 하나씩 복사해야 안전해요.",
+      "문자열은 한 번 만들면 못 고쳐요(불변). 반복문 안에서 s += ch를 계속 하면 매번 새 문자열을 처음부터 다시 복사해서 느려요. 리스트에 append 했다가 마지막에 ''.join(parts)로 한 번에 붙이세요.",
+    ]
+  ),
 ];
 
 const TOOL_CHAPTERS: PyCheatChapter[] = [
-  fromLesson("0-9", "string", "로그 · 시각 · 명령어처럼 문자열을 잘라 처리하는 구현 문제", [
-    { code: "s.split() / s.split(\":\") / \",\".join(parts)", desc: "공백으로 자르기 / 기준 글자로 자르기 / 붙이기", cost: "O(N)" },
-    { code: "s.strip() / s.replace(a, b)", desc: "양 끝 공백 지우기 / 바꾸기 (새 문자열을 돌려줘요)", cost: "O(N)" },
-    { code: "s.find(t) / s.count(t)", desc: "처음 위치(없으면 -1) / 겹치지 않는 횟수" },
-    { code: "s.startswith(t, i)", desc: "i번부터 t로 시작하는지", cost: "O(len(t))" },
-    { code: "ch.isdigit() / ch.isalpha()", desc: "숫자인지 / 글자인지", cost: "O(1)" },
-    { code: "chr((ord(ch) - ord('a') + k) % 26 + ord('a'))", desc: "소문자를 k칸 밀기 (z 다음은 a)", cost: "O(1)" },
-    { code: "f\"{x:02d}\" / f\"{x:.2f}\"", desc: "두 자리 0 채우기 / 소수 둘째 자리" },
-    { code: "re.findall(r\"\\d+\", s) / re.sub(p, t, s)", desc: "숫자 덩어리 모두 뽑기 / 규칙에 맞는 부분 바꾸기" },
-  ]),
-  fromLesson("0-10", "choose", "어떤 모듈을 쓸지 망설일 때. '무엇을 반복하는가'로 고르기", [
-    { code: "x in seen", desc: "'있나?'를 반복 → set", cost: "O(1)" },
-    { code: "Counter(a) / defaultdict(list)", desc: "'몇 번?' / '키별로 모으기'", cost: "O(N)" },
-    { code: "deque.append / popleft", desc: "'먼저 온 것부터'", cost: "O(1)" },
-    { code: "heapq.heappush / heappop", desc: "'가장 작은 것부터', 중간에 계속 추가됨", cost: "O(log N)" },
-    { code: "bisect_right(a, R) - bisect_left(a, L)", desc: "정렬된 목록에서 L 이상 R 이하의 개수", cost: "O(log N)" },
-    { code: "bisect.insort(a, x)", desc: "정렬을 유지하며 넣기 (뒤를 밀어서 느려요)", cost: "O(N)" },
-    { code: "itertools / functools.cache", desc: "'모든 경우' / '같은 인자로 또 계산'" },
-  ]),
+  fromLesson(
+    "0-9",
+    "string",
+    "로그 · 시각 · 명령어처럼 문자열을 잘라 처리하는 구현 문제",
+    [
+      { code: "s.split() / s.split(\":\") / \",\".join(parts)", desc: "공백으로 자르기 / 기준 글자로 자르기 / 붙이기", cost: "O(N)" },
+      { code: "s.strip() / s.replace(a, b)", desc: "양 끝 공백 지우기 / 바꾸기 (새 문자열을 돌려줘요)", cost: "O(N)" },
+      { code: "s.find(t) / s.count(t)", desc: "처음 위치(없으면 -1) / 겹치지 않는 횟수" },
+      { code: "s.startswith(t, i)", desc: "i번부터 t로 시작하는지", cost: "O(len(t))" },
+      { code: "ch.isdigit() / ch.isalpha()", desc: "숫자인지 / 글자인지", cost: "O(1)" },
+      { code: "chr((ord(ch) - ord('a') + k) % 26 + ord('a'))", desc: "소문자를 k칸 밀기 (z 다음은 a)", cost: "O(1)" },
+      { code: "f\"{x:02d}\" / f\"{x:.2f}\"", desc: "두 자리 0 채우기 / 소수 둘째 자리" },
+      { code: "re.findall(r\"\\d+\", s) / re.sub(p, t, s)", desc: "숫자 덩어리 모두 뽑기 / 규칙에 맞는 부분 바꾸기" },
+    ],
+    [
+      "문자열은 수정이 안 되는(불변) 글자 줄이에요. s.replace('a', 'b')를 그냥 부르기만 하면 원래 s는 안 바뀌어요! 반드시 s = s.replace('a', 'b')처럼 결과를 다시 받아야 해요.",
+      "split()은 가위, join()은 풀이라고 생각하세요. '12:30'.split(':')은 ['12', '30']으로 자르고, ':'.join(['12', '30'])은 다시 '12:30'으로 붙여요.",
+      "알파벳에는 컴퓨터가 정한 번호가 있어요. ord('a')는 97, ord('b')는 98이에요. 그래서 ord(ch) - ord('a')를 하면 a=0, b=1, ..., z=25가 되고, 26으로 나눈 나머지를 쓰면 z 다음이 다시 a로 돌아가요!",
+    ]
+  ),
+  fromLesson(
+    "0-10",
+    "choose",
+    "어떤 모듈을 쓸지 망설일 때. '무엇을 반복하는가'로 고르기",
+    [
+      { code: "x in seen", desc: "'있나?'를 반복 → set", cost: "O(1)" },
+      { code: "Counter(a) / defaultdict(list)", desc: "'몇 번?' / '키별로 모으기'", cost: "O(N)" },
+      { code: "deque.append / popleft", desc: "'먼저 온 것부터'", cost: "O(1)" },
+      { code: "heapq.heappush / heappop", desc: "'가장 작은 것부터', 중간에 계속 추가됨", cost: "O(log N)" },
+      { code: "bisect_right(a, R) - bisect_left(a, L)", desc: "정렬된 목록에서 L 이상 R 이하의 개수", cost: "O(log N)" },
+      { code: "bisect.insort(a, x)", desc: "정렬을 유지하며 넣기 (뒤를 밀어서 느려요)", cost: "O(N)" },
+      { code: "itertools / functools.cache", desc: "'모든 경우' / '같은 인자로 또 계산'" },
+    ],
+    [
+      "무슨 도구를 쓸지 모르겠다면 '반복문 안에서 내가 컴퓨터한테 제일 많이 시키는 질문이 뭔지' 하나만 찾아보세요.",
+      "'이 값이 이미 있나?' → set, '몇 번 나왔나?' → Counter, '제일 먼저 들어온 걸 꺼내라' → deque, '지금 들어 있는 것 중 제일 작은 걸 꺼내라' → heapq.",
+      "처음부터 전부 외우려 하지 말고, 내 코드가 느려진 지점(반복문 안)을 이 표와 1:1로 바꿔 끼우면 돼요.",
+    ]
+  ),
 ];
 
 const PY_CHAPTERS_BASE: PyCheatChapter[] = [
@@ -836,8 +900,10 @@ print(*order)`,
     title: "다이나믹 프로그래밍 (DP)",
     when: "같은 작은 문제가 반복되고, 작은 답으로 큰 답을 만들 수 있을 때",
     explain: [
-      "DP는 '작은 문제의 답을 표에 적어 두고 재사용'이에요. ① dp[i]가 무슨 뜻인지 한 문장으로 정하고 ② dp[i]를 앞의 값으로 쓰는 식(점화식)을 세우고 ③ 시작값을 채워요.",
-      "바텀업은 작은 i부터 표를 채우는 반복문, 탑다운은 재귀 + 메모(@cache)예요. 결과는 같아요.",
+      "DP는 '작은 문제의 답을 공책(표)에 적어 두고, 똑같은 계산을 다시 안 하고 꺼내 쓰는 방법'이에요.",
+      "딱 3단계만 순서대로 하면 돼요. ① dp[i]가 무슨 뜻인지 우리말로 한 문장으로 적는다. ② dp[i]를 앞의 dp값들로 만드는 식(점화식)을 세운다. ③ 맨 앞 시작값(dp[0], dp[1])을 채운다.",
+      "예를 들어 계단 오르기에서 'i번째 계단까지 오는 방법 수 = dp[i]'라고 정하면, 바로 한 칸 전(dp[i-1])과 두 칸 전(dp[i-2])에서 오는 경우를 더하면 되니까 dp[i] = dp[i-1] + dp[i-2]가 돼요.",
+      "반복문으로 작은 i부터 채우면 '바텀업', 재귀 함수 위에 @cache를 붙여 자동으로 기억하게 하면 '탑다운'이에요. 둘 다 답은 같아요.",
     ],
     rows: [
       { code: "dp = [0] * (n + 1); dp[0] = 1", desc: "1차원 표와 시작값" },
@@ -871,8 +937,9 @@ print(dp[cap])`,
     title: "그리디",
     when: "매 순간 가장 좋아 보이는 선택이 전체 최적이 되는 문제 (정렬 후 고르기가 많음)",
     explain: [
-      "그리디는 '지금 가장 좋은 것'을 고르고 뒤돌아보지 않아요. 맞는지 확신하려면 반례를 몇 개 떠올려 봐요.",
-      "대표 유형: 끝나는 시간이 빠른 회의부터 고르기, 큰 동전부터 쓰기(배수 관계일 때), 작은 것끼리 합치기(힙).",
+      "그리디(탐욕법)는 '앞날은 걱정하지 않고 지금 당장 제일 좋아 보이는 것'을 계속 고르는 방법이에요.",
+      "회의실을 최대한 많이 쓰려면 '가장 일찍 끝나는 회의'부터 골라야 남은 시간이 최대가 돼요. 큰 동전부터 거슬러 주는 것도 한국 동전(500, 100, 50, 10)이 서로 배수 관계라 통하는 거예요.",
+      "조심! 그리디는 항상 맞지 않아요. 1원 · 3원 · 4원 동전으로 6원을 만들면 그리디는 4+1+1(3개)이지만, 정답은 3+3(2개)이에요. 반례가 하나라도 떠오르면 DP를 써야 해요.",
     ],
     rows: [
       { code: "meet.sort(key=lambda x: (x[1], x[0]))", desc: "끝나는 시간 순 정렬", cost: "O(N log N)" },
