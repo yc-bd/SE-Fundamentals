@@ -6,9 +6,9 @@ export default function Home() {
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold tracking-widest text-amber-500 uppercase">Software Engineering</p>
-          <Link href="/profile" className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-amber-600 hover:text-amber-300">
-            👤 내 기록
-          </Link>
+          <span className="rounded-full border border-stone-800 bg-stone-900/70 px-3 py-1 text-xs text-stone-400">
+            💾 로그인 없이 브라우저에 자동 저장
+          </span>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-stone-100 sm:text-4xl">SE Fundamentals</h1>
         <p className="max-w-2xl text-stone-400">

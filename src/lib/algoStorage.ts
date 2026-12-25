@@ -2,6 +2,7 @@ import { addDay, dayKey, DEFAULT_GOAL, XP, type DayStats } from "@/games/algo/ga
 import { examXp, type ExamItem } from "@/games/exam/exams";
 import type { Dialect } from "@/games/sql/dialect";
 import { applyNote, type NoteLines, type ReviewNote, type SolveResult } from "@/games/algo/review";
+import { MIGRATED_SEED } from "./migratedSeed";
 import { firstOutsideSolved } from "./outsideSeed";
 
 /** One sitting of a timed mock exam. */
@@ -107,21 +108,66 @@ export interface Favorite {
   at: number;
 }
 
-const KEY = "cgg:algo:v1";
+/** Permanent storage key. Never change or wipe on site updates; migrate forward in `normalize`. */
+const KEY = "se-fundamentals:progress:v1";
+const LEGACY_KEY = "cgg:algo:v1";
 const EMPTY: AlgoProgress = { version: 1, solved: [], attempts: {}, drafts: {}, revealed: {}, basics: [], lessons: [], xp: 0, days: {}, goal: DEFAULT_GOAL, start: null, sqlSolved: [], sqlDrafts: {}, sqlRevealed: {}, examRuns: {}, examBest: {}, examCount: {}, favorites: [], mockSolved: [], missed: [], outsideSolved: [], trainSolved: [], trainWork: {}, trainTimer: null, reviewNotes: {}, sqlDialect: "mysql" };
 
 let cachedRaw: string | null = null;
 let cached: AlgoProgress = EMPTY;
 const listeners = new Set<() => void>();
 
+/** Forward-compatible merge: preserves all saved fields across site updates and upgrades old /algo/ links to /dsa/. */
+function normalize(parsed: Partial<AlgoProgress>): AlgoProgress {
+  const merged: AlgoProgress = {
+    ...EMPTY,
+    ...parsed,
+    version: 1,
+    solved: Array.isArray(parsed.solved) ? parsed.solved : EMPTY.solved,
+    basics: Array.isArray(parsed.basics) ? parsed.basics : EMPTY.basics,
+    lessons: Array.isArray(parsed.lessons) ? parsed.lessons : EMPTY.lessons,
+    sqlSolved: Array.isArray(parsed.sqlSolved) ? parsed.sqlSolved : EMPTY.sqlSolved,
+    mockSolved: Array.isArray(parsed.mockSolved) ? parsed.mockSolved : EMPTY.mockSolved,
+    missed: Array.isArray(parsed.missed) ? parsed.missed : EMPTY.missed,
+    trainSolved: Array.isArray(parsed.trainSolved) ? parsed.trainSolved : EMPTY.trainSolved,
+    outsideSolved: Array.isArray(parsed.outsideSolved) ? parsed.outsideSolved : firstOutsideSolved(parsed.sqlSolved),
+    favorites: Array.isArray(parsed.favorites)
+      ? parsed.favorites.map((f) => ({ ...f, href: typeof f.href === "string" ? f.href.replace(/^\/algo(?=\/|$)/, "/dsa") : f.href }))
+      : EMPTY.favorites,
+  };
+  return merged;
+}
+
 function read(): AlgoProgress {
   if (typeof window === "undefined") return EMPTY;
-  const raw = window.localStorage.getItem(KEY);
+  let raw = window.localStorage.getItem(KEY);
+  if (raw === null) {
+    const legacy = window.localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      raw = legacy;
+      try {
+        window.localStorage.setItem(KEY, legacy);
+      } catch {
+        // ignore quota errors
+      }
+    } else {
+      const seeded = normalize(MIGRATED_SEED);
+      const serialized = JSON.stringify(seeded);
+      try {
+        window.localStorage.setItem(KEY, serialized);
+      } catch {
+        // ignore quota errors
+      }
+      cachedRaw = serialized;
+      cached = seeded;
+      return cached;
+    }
+  }
   if (raw === cachedRaw) return cached;
   cachedRaw = raw;
   try {
-    const parsed = raw ? (JSON.parse(raw) as AlgoProgress) : EMPTY;
-    cached = parsed?.version === 1 && Array.isArray(parsed.solved) ? { ...EMPTY, ...parsed, outsideSolved: parsed.outsideSolved ?? firstOutsideSolved(parsed.sqlSolved) } : EMPTY;
+    const parsed = JSON.parse(raw) as Partial<AlgoProgress>;
+    cached = parsed && typeof parsed === "object" ? normalize(parsed) : EMPTY;
   } catch {
     cached = EMPTY;
   }
