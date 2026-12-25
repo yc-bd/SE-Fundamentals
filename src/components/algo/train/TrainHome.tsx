@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { CAMP_WORLDS, getCampBoss } from "@/games/algo/camp";
 import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isTopicMastered, moreHref, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
 import { XP, dayKey } from "@/games/algo/gamify";
-import { PATH, isDone } from "@/games/algo/path";
 import { reviewQueue } from "@/games/algo/review";
 import { unfoldedAtFirst } from "@/games/path/units";
 import { getAlgoProgress, getServerAlgoProgress, subscribeAlgo, type AlgoProgress } from "@/lib/algoStorage";
@@ -14,10 +12,9 @@ import FavoritesPanel from "@/components/favorites/FavoritesPanel";
 import { LAYOUT_CLASS, NodeTrail, PathHeader, PathUnitSection, QuestCard, SIDEBAR_CLASS, StatCard, usePathSelection, useUnitFolds, type NodeState, type UiNode } from "@/components/path/PathUI";
 import { BadgeCard, RankCard } from "@/components/path/RewardCards";
 import { MoreProblems } from "./LessonCards";
-import RoadmapTree from "./RoadmapTree";
 import { Badges, dayLabel } from "./bits";
 
-/** /algo: 0-stage Python warm-up dungeon, today's re-solves, roadmap, and gamified topics. */
+/** /algo: today's re-solves and gamified topics. */
 export default function TrainHome() {
   const p = useSyncExternalStore(subscribeAlgo, getAlgoProgress, getServerAlgoProgress);
   return (
@@ -35,17 +32,7 @@ export default function TrainHome() {
       ) : (
         <div className={LAYOUT_CLASS}>
           <div className="space-y-8">
-            <WarmupDungeon progress={p} />
             <Today progress={p} />
-            <section aria-labelledby="roadmap" className="space-y-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="roadmap" className="text-lg font-bold text-stone-100">
-                  SW마에스트로 핵심 11장 월드맵
-                </h2>
-                <span className="text-xs text-stone-500">👑 정복 · 🔥 현재 도전</span>
-              </div>
-              <RoadmapTree progress={p} current={nextTrain(p)?.topic} />
-            </section>
             <Topics progress={p} />
           </div>
           <Sidebar progress={p} />
@@ -56,113 +43,6 @@ export default function TrainHome() {
         2차 대비 혼합 보스전 · 120분 도전 →
       </Link>
     </main>
-  );
-}
-
-const LEVEL0 = PATH.find((u) => u.level === 0)!;
-const MAIN_WORLDS = CAMP_WORLDS.filter((w) => !w.optional);
-
-/** Phase 0: bite-sized Python syntax & dungeon bosses to thaw out coding instincts before Chapter 1. */
-function WarmupDungeon({ progress }: { progress: AlgoProgress }) {
-  const l0Done = LEVEL0.nodes.filter((n) => isDone(n, progress)).length;
-  const l0Total = LEVEL0.nodes.length;
-  const bossesCleared = MAIN_WORLDS.filter((w) => progress.lessons.includes(w.boss)).length;
-  const allCleared = l0Done === l0Total && bossesCleared === MAIN_WORLDS.length;
-  const [open, setOpen] = useState(!allCleared);
-
-  const nextL0 = LEVEL0.nodes.find((n) => !isDone(n, progress));
-  const nextWorld = MAIN_WORLDS.find((w) => !progress.lessons.includes(w.boss));
-  const nextStep = nextL0
-    ? { href: nextL0.href, label: `문법 손 풀기: ${nextL0.title}` }
-    : nextWorld
-      ? { href: `/dsa/learn/${nextWorld.stages[0]}`, label: `${nextWorld.id}구역 들어가기: ${nextWorld.name}` }
-      : null;
-
-  return (
-    <section aria-labelledby="warmup-dungeon" className="rounded-2xl border border-amber-700/50 bg-gradient-to-br from-amber-950/35 via-stone-900/70 to-stone-900/60 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-amber-400">0장 · 벼락치기 워밍업</p>
-          <h2 id="warmup-dungeon" className="mt-0.5 flex items-center gap-2 text-lg font-bold text-stone-100">
-            파이썬 손 풀기 던전
-            {allCleared ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-300">정복 ✓</span> : null}
-          </h2>
-          <p className="mt-1 text-sm text-stone-400">파이썬이 처음이어도 OK! 사칙연산·조건·반복·함수만 알면 ‘5분 파이썬 번역 → 첫 손코딩’부터 바로 시작할 수 있어요.</p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="rounded-lg border border-stone-700 px-2.5 py-1 text-xs text-stone-300 hover:border-amber-500 hover:text-amber-300"
-        >
-          {open ? "접기" : "펼치기"}
-        </button>
-      </div>
-
-      {open ? (
-        <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold text-stone-200">📘 0단계 · DSA 파이썬 문법</span>
-                <span className="tabular-nums text-amber-300">
-                  {l0Done} / {l0Total}
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800">
-                <div className="h-full rounded-full bg-amber-400 transition-[width]" style={{ width: `${Math.round((l0Done / l0Total) * 100)}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-stone-500">타 언어 → 파이썬 5분 번역, 첫 손코딩, 입력·리스트·딕셔너리를 직접 짜며 익혀요.</p>
-              <Link href="/dsa/practice/s0-0" className="mt-2 inline-block text-xs font-semibold text-amber-300 hover:text-amber-200">
-                ✍️ 첫 파이썬 손코딩 바로 해보기 →
-              </Link>
-            </div>
-            <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold text-stone-200">👾 1단계 · 파이썬 던전 보스</span>
-                <span className="tabular-nums text-amber-300">
-                  {bossesCleared} / {MAIN_WORLDS.length}
-                </span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {MAIN_WORLDS.map((w) => {
-                  const boss = getCampBoss(w.boss)!;
-                  const done = progress.lessons.includes(w.boss);
-                  return (
-                    <Link
-                      key={w.id}
-                      href={`/dsa/learn/${w.boss}`}
-                      title={`${w.id}구역 보스: ${boss.name}`}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium ${
-                        done
-                          ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
-                          : "border-stone-700 bg-stone-900 text-stone-200 hover:border-amber-500 hover:text-amber-300"
-                      }`}
-                    >
-                      <span aria-hidden>{boss.icon}</span>
-                      <span>{w.name}</span>
-                      {done ? <span className="text-emerald-400">✓</span> : null}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {nextStep ? (
-              <Link href={nextStep.href} className="inline-flex flex-1 items-center justify-between gap-3 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-stone-950 hover:bg-amber-400">
-                <span>{nextStep.label}</span>
-                <span aria-hidden>→</span>
-              </Link>
-            ) : null}
-            <Link href="/dsa/path" className="rounded-xl border border-stone-700 px-3.5 py-2.5 text-sm font-medium text-stone-200 hover:border-amber-500 hover:text-amber-300">
-              전체 던전 지도 보기 →
-            </Link>
-          </div>
-        </div>
-      ) : null}
-    </section>
   );
 }
 
@@ -364,7 +244,7 @@ function Topics({ progress }: { progress: AlgoProgress }) {
 }
 
 const LINKS = [
-  { href: "/dsa/path", title: "전체 던전 지도", desc: "0~11단계 9주 수련 · 짧은 퀴즈 · 보스전" },
+  { href: "/dsa/path", title: "전체 던전 지도", desc: "0~11단계 맞춤 수련 · 짧은 퀴즈 · 보스전" },
   { href: "/dsa/cheatsheet", title: "Cheatsheet", desc: "파이썬 문법과 시간 복잡도 한눈에" },
   { href: "/dsa/drill", title: "단계별 추가 문제", desc: "유형별로 골라 풀기" },
   { href: "/dsa/mock", title: "모의고사 문제", desc: "모의고사에 나오는 문제 복습" },
