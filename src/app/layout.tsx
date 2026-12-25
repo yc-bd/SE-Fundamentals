@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SWM DSA · SQL 수련장",
-  description: "SW마에스트로 1·2차 코딩테스트 대비 Python DSA · SQL 실전 수련장",
-  applicationName: "SWM DSA · SQL",
+  title: "SE Fundamentals",
+  description: "소프트웨어 엔지니어링 기초 수련장 — Python DSA · SQL",
+  applicationName: "SE Fundamentals",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "DSA · SQL", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "SE Fundamentals", statusBarStyle: "black-translucent" },
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],

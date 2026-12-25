@@ -5,14 +5,14 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-10 px-4 py-12 sm:px-6">
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold tracking-widest text-amber-500 uppercase">SW Maestro Coding Test</p>
+          <p className="text-sm font-semibold tracking-widest text-amber-500 uppercase">Software Engineering</p>
           <Link href="/profile" className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-amber-600 hover:text-amber-300">
             👤 내 기록
           </Link>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-stone-100 sm:text-4xl">DSA · SQL 수련장</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-stone-100 sm:text-4xl">SE Fundamentals</h1>
         <p className="max-w-2xl text-stone-400">
-          SW마에스트로 1·2차 코딩테스트(Python 알고리즘 4문제 + SQL 1문제) 대비 전용 학습장입니다. 파이썬과 SQL 모두 브라우저 안에서 바로 실행·채점돼요.
+          SW마에스트로 1·2차 코딩테스트(Python DSA + SQL) 대비부터 탄탄한 기초를 다지는 수련장입니다. 모든 코드와 쿼리는 브라우저 안에서 바로 실행·채점돼요.
         </p>
       </header>
 
