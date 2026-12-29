@@ -298,6 +298,10 @@
 - [ ] 경로에서 뺀 옛 레슨 c1-2(입력 받기 4가지)는 stdin 설명 그대로(예전 링크용).
 - [x] 배포 (2026-12-29, `sw.js` se-fundamentals-v5, Vercel)
 
+## Phase 42: 네트워크 기본 · 시스템 아키텍처 기본 (2026-12-29)
+- [x] `/network`, `/architecture`: 내용은 `src/games/learning/`, 화면은 `src/components/learning/`, 기록은 `src/lib/learningStorage.ts`. 홈의 "준비 중" 카드를 링크로 바꿈.
+- [x] 배포 (2026-12-29, `sw.js` se-fundamentals-v5, Vercel)
+
 ## 나중에: 유료화하기 전에 할 일 (사용자 결정 2026-12-22)
 SQL 엔진은 소셜 로그인을 붙인 뒤에도 MariaDB를 계속 쓴다(SQLite로 전환하지 않음). 사용료 · 서버 비용은 없고 GPL-2.0 의무만 지키면 된다.
 - [ ] 사이트에 '오픈소스 라이선스' 페이지를 만들고 `public/mariadb/NOTICE.txt`와 `licenses/`, `public/postgres/NOTICE.txt`를 연결.
