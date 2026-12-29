@@ -1,14 +1,17 @@
 /**
- * Pure 3-way merge for syncing AlgoProgress snapshots across devices.
+ * Pure 3-way merge for syncing progress snapshots across devices.
  * No browser APIs or React dependencies.
  */
 import type { DayStats } from "../games/algo/gamify";
 import { DEFAULT_PLAN_WEEKS } from "../games/algo/plan";
 import type { ReviewNote } from "../games/algo/review";
 import type { AlgoProgress, ExamBest, Favorite } from "./algoStorage";
+import type { LearningProgress, TrackProgress } from "./learningStorage";
 
 export interface Snapshot {
   algo: AlgoProgress | null;
+  /** Network and architecture tracks. Missing in snapshots uploaded by older versions of the site. */
+  learning?: LearningProgress;
 }
 
 function canonical(value: unknown): unknown {
@@ -186,11 +189,50 @@ export function mergeAlgo(
   };
 }
 
+type Mistake = TrackProgress["mistakes"][string];
+
+const mergeMistake = (b: Mistake | undefined, l: Mistake | undefined, r: Mistake | undefined): Mistake | undefined => {
+  if (!l || !r) return l ?? r;
+  return {
+    // Without a common base the same record may be on both sides, so do not add the counts up.
+    count: b ? count(b.count, l.count, r.count) : Math.max(l.count, r.count),
+    reviewed: same(l, b) ? r.reviewed : same(r, b) ? l.reviewed : l.reviewed && r.reviewed,
+  };
+};
+
+const mergeTrack = (
+  b: TrackProgress | undefined,
+  l: TrackProgress | undefined,
+  r: TrackProgress | undefined,
+): TrackProgress | undefined => {
+  if (!l || !r) return l ?? r;
+  const streak = pick(b?.streak, l.streak, r.streak) ?? 0;
+  return {
+    // Stages are never un-cleared, so a stage cleared on either device stays cleared.
+    cleared: [...new Set([...l.cleared, ...r.cleared])],
+    streak,
+    bestStreak: Math.max(streak, l.bestStreak, r.bestStreak),
+    mistakes: byKey(b?.mistakes, l.mistakes, r.mistakes, mergeMistake),
+  };
+};
+
+/** 3-way merge for the network and architecture tracks. A missing side never deletes the other one. */
+export function mergeLearning(
+  base: LearningProgress | undefined,
+  local: LearningProgress | undefined,
+  remote: LearningProgress | undefined,
+): LearningProgress | undefined {
+  if (!local || !remote) return local ?? remote;
+  return { version: 1, tracks: byKey(base?.tracks, local.tracks, remote.tracks, mergeTrack) };
+}
+
 /** 3-way merge for the synced snapshot. */
 export function mergeSnapshot(base: Snapshot | null, local: Snapshot, remote: Snapshot | null): Snapshot {
   if (!remote) return local;
+  const learning = mergeLearning(base?.learning, local.learning, remote.learning);
   return {
     algo: mergeAlgo(base?.algo ?? null, local.algo, remote.algo),
+    ...(learning ? { learning } : null),
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { readAlgoStored, replaceAlgoProgress, subscribeAlgo } from "./algoStorage";
+import { readLearningStored, replaceLearning, subscribeLearning } from "./learningStorage";
 import { mergeSnapshot, sameSnapshot, type Snapshot } from "./syncMerge";
 
 const KEY = "se-fundamentals:sync:v1";
@@ -132,13 +133,19 @@ export function subscribeSync(listener: () => void) {
   };
 }
 
-const localSnapshot = (): Snapshot => ({ algo: readAlgoStored() });
+const localSnapshot = (): Snapshot => {
+  const learning = readLearningStored();
+  return { algo: readAlgoStored(), ...(learning ? { learning } : null) };
+};
 
 function apply(snap: Snapshot) {
-  if (!snap.algo || sameSnapshot(snap, localSnapshot())) return;
+  const local = localSnapshot();
   applying = true;
   try {
-    replaceAlgoProgress(snap.algo);
+    if (snap.algo && !sameSnapshot({ algo: snap.algo }, { algo: local.algo })) replaceAlgoProgress(snap.algo);
+    if (snap.learning && !sameSnapshot({ algo: null, learning: snap.learning }, { algo: null, learning: local.learning })) {
+      replaceLearning(snap.learning);
+    }
   } finally {
     applying = false;
   }
@@ -206,7 +213,7 @@ async function runSync(keepalive: boolean): Promise<boolean> {
       const merged = mergeSnapshot(base, local, remoteData);
       apply(merged);
 
-      const needsUpload = merged.algo !== null && (remoteData === null || !sameSnapshot(merged, remoteData));
+      const needsUpload = (merged.algo !== null || merged.learning !== undefined) && (remoteData === null || !sameSnapshot(merged, remoteData));
       if (!needsUpload) {
         const now = Date.now();
         saveStore({ code, rev: remoteRev, base: merged, lastSyncedAt: now });
@@ -362,9 +369,11 @@ export function startSyncAgent(): () => void {
 
   if (loadStore()) scheduleSync(VISIBLE_DELAY_MS);
 
-  const unsubAlgo = subscribeAlgo(() => {
+  const onProgress = () => {
     if (!applying) scheduleSync(DEBOUNCE_MS);
-  });
+  };
+  const unsubAlgo = subscribeAlgo(onProgress);
+  const unsubLearning = subscribeLearning(onProgress);
 
   const onVisibility = () => {
     if (document.visibilityState === "visible") scheduleSync(VISIBLE_DELAY_MS);
@@ -381,6 +390,7 @@ export function startSyncAgent(): () => void {
   return () => {
     agentStarted = false;
     unsubAlgo();
+    unsubLearning();
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", onOnline);
     if (debounceTimer !== null) {

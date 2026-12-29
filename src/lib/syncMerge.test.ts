@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AlgoProgress, Favorite } from "./algoStorage";
-import { count, idSet, mergeAlgo, mergeSnapshot, pick, sameSnapshot, type Snapshot } from "./syncMerge";
+import type { LearningProgress, TrackProgress } from "./learningStorage";
+import { count, idSet, mergeAlgo, mergeLearning, mergeSnapshot, pick, sameSnapshot, type Snapshot } from "./syncMerge";
 
 function makeProgress(overrides: Partial<AlgoProgress> = {}): AlgoProgress {
   return {
@@ -35,6 +36,49 @@ function makeProgress(overrides: Partial<AlgoProgress> = {}): AlgoProgress {
     ...overrides,
   };
 }
+
+const learning = (network: Partial<TrackProgress>): LearningProgress => ({
+  version: 1,
+  tracks: { network: { cleared: [], streak: 0, bestStreak: 0, mistakes: {}, ...network } },
+});
+
+describe("mergeLearning", () => {
+  it("keeps stages cleared on either device, the best streak and the changed streak", () => {
+    const base = learning({ cleared: ["a"], streak: 2, bestStreak: 4 });
+    const local = learning({ cleared: ["a", "b"], streak: 2, bestStreak: 4 });
+    const remote = learning({ cleared: ["a", "c"], streak: 6, bestStreak: 6 });
+    expect(mergeLearning(base, local, remote)).toEqual(learning({ cleared: ["a", "b", "c"], streak: 6, bestStreak: 6 }));
+  });
+
+  it("adds new mistakes and stays unreviewed when one device missed it again", () => {
+    const base = learning({ mistakes: { "a/q": { count: 1, reviewed: false }, "a/r": { count: 1, reviewed: false } } });
+    const local = learning({ mistakes: { "a/q": { count: 2, reviewed: false }, "a/r": { count: 1, reviewed: true } } });
+    const remote = learning({ mistakes: { "a/q": { count: 1, reviewed: true }, "a/r": { count: 1, reviewed: false } } });
+    expect(mergeLearning(base, local, remote)!.tracks.network!.mistakes).toEqual({
+      "a/q": { count: 2, reviewed: false },
+      "a/r": { count: 1, reviewed: true },
+    });
+  });
+
+  it("does not double counts when a device reconnects without a base", () => {
+    const same = learning({ mistakes: { "a/q": { count: 3, reviewed: false } } });
+    expect(mergeLearning(undefined, same, same)).toEqual(same);
+  });
+
+  it("keeps both tracks when each device studied a different one", () => {
+    const arch: LearningProgress = { version: 1, tracks: { architecture: { cleared: ["x"], streak: 1, bestStreak: 1, mistakes: {} } } };
+    expect(mergeLearning(undefined, learning({ cleared: ["a"] }), arch)).toEqual({
+      version: 1,
+      tracks: { ...learning({ cleared: ["a"] }).tracks, ...arch.tracks },
+    });
+  });
+
+  it("does not lose progress to a snapshot from an older version of the site", () => {
+    const mine = learning({ cleared: ["a"] });
+    expect(mergeSnapshot({ algo: null, learning: mine }, { algo: null, learning: mine }, { algo: null })).toEqual({ algo: null, learning: mine });
+    expect(mergeSnapshot(null, { algo: null }, { algo: null })).toEqual({ algo: null });
+  });
+});
 
 describe("syncMerge", () => {
   it("merges solved and sqlSolved id sets keeping additions and dropping deletions since base", () => {

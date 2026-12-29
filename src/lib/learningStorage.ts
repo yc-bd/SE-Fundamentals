@@ -13,12 +13,12 @@ export type TrackProgress = {
   mistakes: Record<string, { count: number; reviewed: boolean }>;
 };
 
-type Progress = { version: 1; tracks: Partial<Record<TrackId, TrackProgress>> };
+export type LearningProgress = { version: 1; tracks: Partial<Record<TrackId, TrackProgress>> };
 
 const emptyTrack: TrackProgress = { cleared: [], streak: 0, bestStreak: 0, mistakes: {} };
 let unsaved: string | null = null;
 
-function subscribe(callback: () => void) {
+export function subscribeLearning(callback: () => void) {
   function onStorage(event: StorageEvent) {
     if (event.key === storageKey || event.key === null) callback();
   }
@@ -47,8 +47,8 @@ function nonnegative(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function parseProgress(raw: string | null): Progress {
-  const empty: Progress = { version: 1, tracks: {} };
+function parseProgress(raw: string | null): LearningProgress {
+  const empty: LearningProgress = { version: 1, tracks: {} };
   if (!raw) return empty;
   try {
     const data = JSON.parse(raw);
@@ -80,6 +80,17 @@ function parseProgress(raw: string | null): Progress {
 function updateTrack(id: TrackId, change: (progress: TrackProgress) => TrackProgress) {
   const progress = parseProgress(readSnapshot());
   progress.tracks[id] = change(progress.tracks[id] ?? emptyTrack);
+  replaceLearning(progress);
+}
+
+/** Sync: the stored progress, or null when nothing has been recorded yet. */
+export function readLearningStored(): LearningProgress | null {
+  const raw = readSnapshot();
+  return raw ? parseProgress(raw) : null;
+}
+
+/** Saves the whole progress (also used by sync for the merged copy). */
+export function replaceLearning(progress: LearningProgress) {
   const serialized = JSON.stringify(progress);
   try {
     window.localStorage.setItem(storageKey, serialized);
@@ -91,7 +102,7 @@ function updateTrack(id: TrackId, change: (progress: TrackProgress) => TrackProg
 }
 
 export function useLearningProgress(id: TrackId) {
-  const snapshot = useSyncExternalStore(subscribe, readSnapshot, serverSnapshot);
+  const snapshot = useSyncExternalStore(subscribeLearning, readSnapshot, serverSnapshot);
   const progress = useMemo(() => parseProgress(snapshot).tracks[id] ?? emptyTrack, [snapshot, id]);
   return { progress, ready: snapshot !== null };
 }

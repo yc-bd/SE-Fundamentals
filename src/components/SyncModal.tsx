@@ -234,7 +234,7 @@ export function SyncModal({ onClose, linkCode }: { onClose: () => void; linkCode
                 </p>
               ) : (
                 <p className="mt-2 text-xs text-stone-400">
-                  이 브라우저의 기록과 병합되어 DSA·SQL 푼 문제, 즐겨찾기, 학습 일정, XP가 자동 연동돼요.
+                  이 브라우저의 기록과 병합되어 DSA·SQL 푼 문제, 네트워크·아키텍처 학습 기록, 즐겨찾기, 학습 일정, XP가 자동 연동돼요.
                 </p>
               )}
             </div>
@@ -260,7 +260,7 @@ export function SyncModal({ onClose, linkCode }: { onClose: () => void; linkCode
         ) : !activeCode ? (
           <div className="mt-4 space-y-5">
             <p className="text-sm leading-6 text-stone-400">
-              로그인 없이 <span className="font-semibold text-stone-200">20자 동기화 코드 + QR</span>로 PC와 폰의 기록(DSA·SQL 푼 문제, 즐겨찾기, 학습 일정, XP)을 자동으로 연동해요.
+              로그인 없이 <span className="font-semibold text-stone-200">20자 동기화 코드 + QR</span>로 PC와 폰의 기록(DSA·SQL 푼 문제, 네트워크·아키텍처 학습 기록, 즐겨찾기, 학습 일정, XP)을 자동으로 연동해요.
             </p>
 
             {s?.error ? (

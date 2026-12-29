@@ -8,7 +8,7 @@ SSOT: `docs/SPEC.md` (명세), `docs/TASKS.md` (작업 목록). 작업 전 반�
 - 게임 룰/AI 로직은 `src/games/<game>/`의 순수 TS에만 둔다. React 컴포넌트에 룰 로직을 넣지 말 것.
 - 무거운 연산(AI 탐색, 복기)은 반드시 Web Worker(`ai.worker.ts`)에서 실행. 사용자 파이썬 코드는 `public/py-runner.mjs`, 사용자 SQL은 사용자가 고른 데이터베이스의 워커(MySQL: MariaDB-WASM `public/mariadb/worker.mjs` + `src/games/sql/engine.ts`, PostgreSQL: PGlite `public/postgres/worker.mjs` + `enginePg.ts`)에서만 실행하고, MariaDB를 못 여는 브라우저에서만 `public/sql-runner.mjs`(SQLite, Pyodide)로 대체. MariaDB는 COOP/COEP 헤더가 있어야 켜지므로 `next.config.ts`와 `public/_headers`를 함께 유지할 것. 메인 번들에서 `ai.ts`/`review.ts`를 import 하지 말 것.
 - 외부 유료 API, 서버 연산 금지(채점 · AI · 복기는 모두 브라우저). 앱이 읽는 저장소는 `src/lib/storage.ts`(오목), `src/lib/algoStorage.ts`(알고리즘·SQL + 사이트 공통 XP·연속 일수)의 localStorage.
-- 예외는 기기 동기화뿐: `worker/index.ts`(Cloudflare Worker)가 `/api/sync`에서 D1에 기록 스냅샷을 저장·반환만 한다(계정 없음, 동기화 코드의 SHA-256이 키). 병합은 브라우저의 `src/lib/syncMerge.ts`(순수 함수, 테스트 있음). 새 localStorage 필드를 추가하면 `mergeAlgo`/`mergeGomoku` 규칙도 정할 것.
+- 예외는 기기 동기화뿐: `worker/index.ts`(Cloudflare Worker)가 `/api/sync`에서 D1에 기록 스냅샷을 저장·반환만 한다(계정 없음, 동기화 코드의 SHA-256이 키). 병합은 브라우저의 `src/lib/syncMerge.ts`(순수 함수, 테스트 있음). 새 localStorage 필드를 추가하면 `mergeAlgo`/`mergeLearning` 규칙도 정할 것.
 - SQL 화면은 문제 · 답안 · 레벨 설명을 `src/games/sql/content.ts`로만 읽고 `DialectToggle`을 보여 줄 것. 원문은 MySQL이고 PostgreSQL판은 `postgres.ts` · `postgresSheet.ts`가 만든다. Oracle 내용은 넣지 않는다.
 - 알고리즘-수련 로드맵(`/algo`)의 카테고리 · 문제는 `src/games/algo/data/`에만 추가한다(형식은 `schema.ts`). 화면 코드에 내용을 넣지 말 것.
 - 파이썬 문제는 모두 프로그래머스처럼 `solution()`을 완성한다. 문제 글 · 해설 · 정답 코드는 `src/games/algo/fn/data/`에만 쓰고(형식 `fn/types.ts`), 풀이 화면은 `src/components/algo/solve/`를 쓴다. 문제를 추가하면 `fn/data`(줄별 해설 `fn/data/notes` 포함)와 난이도표 `difficulty.ts`에도 같은 id로 추가할 것(`fn.test.ts`가 확인). 문제 목록은 `byDifficulty`로 쉬움 → 보통 → 어려움 순서로 보여 줄 것.

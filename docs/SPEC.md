@@ -231,9 +231,9 @@ public/py-runner.mjs, py-tracer.py, sql-runner.mjs, sql_compat.py, sw.js, icons/
 
 ## 8-5. 기기 동기화 (동기화 코드, 계정 없음)
 - 내 기록 → 기기 동기화에서 20자 동기화 코드(Crockford base32, 100비트)를 만들거나 입력한다. 다른 기기는 QR(`/profile#sync=코드`)이나 코드 입력으로 연결한다.
-- 동기화 대상: `cgg:algo:v1`(알고리즘 · SQL · 모의고사 · 즐겨찾기 · XP · 연속 일수 · 초안), `cgg:gomoku:v1`(대국 · 수읽기 코스).
+- 동기화 대상: `cgg:algo:v1`(알고리즘 · SQL · 모의고사 · 즐겨찾기 · XP · 연속 일수 · 초안), `cgg:gomoku:v1`(대국 · 수읽기 코스), `se-fundamentals:learning:v1`(네트워크 · 시스템 아키텍처 기본, 스냅샷의 `learning`).
 - 서버: `worker/index.ts` `/api/sync` GET/PUT/DELETE, D1 `sync` 표(키 = SHA-256(코드)). rev로 낙관적 잠금(오래된 rev → 409 → 다시 병합). 코드 바꾸기는 옛 코드를 폐기(rev = -1 → 410).
-- 병합: 3-way(`src/lib/syncMerge.ts`). id 집합은 추가 합치기 + 삭제 반영, 카운터(XP · 시도 · 일별 통계)는 양쪽 증가분 합, 단일 값(초안 · 메모 · 목표)은 바뀐 쪽(둘 다면 이 기기), 모의고사 최고 기록은 더 좋은 쪽.
+- 병합: 3-way(`src/lib/syncMerge.ts`). id 집합은 추가 합치기 + 삭제 반영, 카운터(XP · 시도 · 일별 통계)는 양쪽 증가분 합, 단일 값(초안 · 메모 · 목표)은 바뀐 쪽(둘 다면 이 기기), 모의고사 최고 기록은 더 좋은 쪽. 네트워크 · 아키텍처(`mergeLearning`)는 클리어한 스테이지 합집합, 최고 연속 정답은 큰 쪽, 오답은 양쪽이 바뀌었으면 둘 다 복습했을 때만 복습 완료. 예전 버전이 올린 스냅샷처럼 `learning`이 없으면 이 기기 기록을 지킨다.
 - 자동 동기화: 앱을 열 때, 탭으로 돌아올 때, 기록이 바뀌고 4초 뒤. 서비스 워커는 `/api/*`를 캐시하지 않는다.
 
 ## 9. 모바일 · PWA

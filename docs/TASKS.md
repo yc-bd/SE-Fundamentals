@@ -302,6 +302,10 @@
 - [x] `/network`, `/architecture`: 내용은 `src/games/learning/`, 화면은 `src/components/learning/`, 기록은 `src/lib/learningStorage.ts`. 홈의 "준비 중" 카드를 링크로 바꿈.
 - [x] 배포 (2026-12-29, `sw.js` se-fundamentals-v5, Vercel)
 
+## Phase 43: 네트워크 · 아키텍처 기록 기기 동기화 (2026-12-29)
+- [x] 동기화 스냅샷에 `learning` 추가, `mergeLearning` 규칙과 테스트, 기록이 바뀌면 자동 동기화.
+- [x] 배포 (2026-12-29, `sw.js` se-fundamentals-v6, `main` 푸시로 Vercel 자동 배포)
+
 ## 나중에: 유료화하기 전에 할 일 (사용자 결정 2026-12-22)
 SQL 엔진은 소셜 로그인을 붙인 뒤에도 MariaDB를 계속 쓴다(SQLite로 전환하지 않음). 사용료 · 서버 비용은 없고 GPL-2.0 의무만 지키면 된다.
 - [ ] 사이트에 '오픈소스 라이선스' 페이지를 만들고 `public/mariadb/NOTICE.txt`와 `licenses/`, `public/postgres/NOTICE.txt`를 연결.
