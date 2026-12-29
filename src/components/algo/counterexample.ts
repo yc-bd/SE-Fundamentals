@@ -1,16 +1,16 @@
 "use client";
 
+import { getFn, toCases, verdictOf, type CallOutput, type FnCase } from "@/games/algo/fn";
 import { GUIDES } from "@/games/algo/guides";
 import type { Problem } from "@/games/algo/types";
-import { rng, sameOutput } from "@/games/algo/util";
-import { runPython } from "./pyRunner";
+import { rng } from "@/games/algo/util";
+import { callPython } from "./pyRunner";
 
 export interface Counterexample {
-  input: string;
+  /** Arguments of the call, as JSON text. */
+  args: string[];
   expected: string;
-  actual: string;
-  error: string | null;
-  timedOut: boolean;
+  out: CallOutput;
 }
 
 export interface SearchResult {
@@ -19,8 +19,8 @@ export interface SearchResult {
 }
 
 /**
- * Runs the user's code on small random inputs (smallest first) and returns
- * the first input where it disagrees with the reference solution.
+ * Calls the user's solution() with small random inputs (smallest first) and
+ * returns the first one where it disagrees with the reference solution.
  */
 export async function findCounterexample(
   problem: Problem,
@@ -30,30 +30,25 @@ export async function findCounterexample(
 ): Promise<SearchResult> {
   const guide = GUIDES[problem.id];
   if (!guide) return { tried: 0, found: null };
+  const spec = getFn(problem.id);
   const r = rng(Date.now() >>> 0);
-  const seen = new Set<string>();
-  const inputs: string[] = [];
-  for (let i = 0; i < count * 3 && inputs.length < count; i++) {
+  const cases = new Map<string, FnCase>();
+  for (let i = 0; i < count * 3 && cases.size < count; i++) {
     const input = guide.small(r);
-    if (!seen.has(input)) {
-      seen.add(input);
-      inputs.push(input);
-    }
+    for (const c of toCases(spec, { input, output: problem.solve(input) })) cases.set(c.args.join(), c);
   }
-  inputs.sort((a, b) => a.length - b.length);
+  const list = [...cases.values()].sort((a, b) => a.args.join().length - b.args.join().length);
 
   // Small inputs should finish fast; a long run here means an infinite loop.
   const limit = Math.min(problem.timeLimitMs, 2000);
-  for (let i = 0; i < inputs.length; i++) {
-    onProgress(i, inputs.length);
-    const input = inputs[i];
-    const expected = problem.solve(input);
-    const out = await runPython(code, input, limit);
-    if (out.timedOut || out.error || !sameOutput(out.stdout, expected)) {
-      onProgress(i + 1, inputs.length);
-      return { tried: i + 1, found: { input, expected, actual: out.stdout, error: out.error, timedOut: out.timedOut } };
+  for (let i = 0; i < list.length; i++) {
+    onProgress(i, list.length);
+    const out = await callPython(code, list[i].args, limit);
+    if (verdictOf(out, list[i].expected) !== "pass") {
+      onProgress(i + 1, list.length);
+      return { tried: i + 1, found: { ...list[i], out } };
     }
   }
-  onProgress(inputs.length, inputs.length);
-  return { tried: inputs.length, found: null };
+  onProgress(list.length, list.length);
+  return { tried: list.length, found: null };
 }

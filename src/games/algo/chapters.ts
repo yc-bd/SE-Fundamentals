@@ -10,6 +10,8 @@
  */
 import { CAMP_MISSIONS } from "./campMissions";
 import { DSA_CHAPTER, DSA_LESSONS } from "./dsaPython";
+import { EASY_1 } from "./easy/algo1";
+import { EASY_2 } from "./easy/algo2";
 import type { ChoiceQuestion, Step } from "./quiz";
 
 export type LessonStep = Step | (ChoiceQuestion & { verify: true });
@@ -44,22 +46,14 @@ export interface Practice {
 
 export type ChapterItem = { kind: "lesson" | "practice" | "problem"; id: string };
 
-export const CONCEPT_LESSONS: ConceptLesson[] = [
+/** Questions of every lesson; the lessons on the path get their cards and first easy questions from easy/. */
+const LESSON_QUESTIONS: ConceptLesson[] = [
   {
     "id": "c1-1",
     "level": 1,
     "title": "문장을 코드로 옮기기",
     "summary": "문제에서 꼭 확인할 한마디",
     "steps": [
-      {
-        "kind": "info",
-        "title": "문제는 네 부분으로 읽어요",
-        "body": [
-          "코딩테스트 문제는 ① 설명 ② 입력 형식 ③ 출력 형식 ④ 제약(입력 크기, 시간 제한)으로 되어 있어요.",
-          "내 프로그램은 '표준 입력'으로 값을 받아 print로 답을 내요. 채점기는 내가 출력한 글자와 정답 글자를 그대로 비교해요.",
-          "그래서 '숫자를 입력하세요' 같은 안내 문구를 출력하면 정답이어도 틀려요. 문제가 요구한 것만 출력해요."
-        ]
-      },
       {
         "kind": "match",
         "prompt": "문제에 적힌 한마디와 코드를 짝지어요. (앞에서부터 보며 best를 바꿔요)",
@@ -73,24 +67,24 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
             "if x >= best:"
           ],
           [
-            "없으면 -1을 출력",
-            "ans = -1로 시작"
+            "없으면 -1을 return",
+            "answer = -1로 시작"
           ],
           [
-            "소수점 둘째 자리까지",
-            "print(f\"{x:.2f}\")"
+            "1번부터 번호를 매길 때",
+            "enumerate(a, 1)"
           ]
         ],
-        "why": "등호 하나가 앞의 것과 뒤의 것을 갈라요. '여럿이면', '없으면'이라는 말은 숨은 테스트에 꼭 들어 있어요."
+        "why": "등호 하나가 앞의 것과 뒤의 것을 갈라요. ‘여럿이면’, ‘없으면’이라는 말은 숨은 테스트에 꼭 들어 있어요."
       },
       {
         "kind": "bug",
-        "prompt": "'공백으로 구분해 한 줄에 출력'인데 오답이에요. 고칠 줄은?",
-        "code": "ans = []\nfor x in range(1, 5):\n    ans.append(x * x)\nprint(ans)",
-        "answer": 3,
-        "fix": "print(*ans)",
-        "output": "1 4 9 16\n",
-        "why": "print(ans)는 [1, 4, 9, 16]처럼 대괄호와 쉼표까지 찍어요. 채점기는 글자 그대로 비교해요. *를 붙이면 값만 공백으로 나눠 찍어요."
+        "prompt": "화면에는 답이 보이는데 채점하면 틀려요. 고칠 줄은?",
+        "code": "def solution(n):\n    answer = []\n    for x in range(1, n + 1):\n        answer.append(x * x)\n    print(answer)\n\nprint(solution(4))",
+        "answer": 4,
+        "fix": "return answer",
+        "output": "[1, 4, 9, 16]\n",
+        "why": "print는 화면에 보여 주기만 해요. 함수가 돌려준 값이 없으니 채점기는 None을 받아요. 마지막 줄을 return으로 바꿔요."
       },
       {
         "kind": "fill",
@@ -298,17 +292,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "인덱스 · 슬라이싱 · 뒤집기",
     "steps": [
       {
-        "kind": "info",
-        "title": "문자열도 리스트처럼 읽어요",
-        "body": [
-          "s[0]은 첫 글자, s[-1]은 마지막 글자, s[a:b]는 a번부터 b-1번까지 잘라낸 새 문자열이에요.",
-          "s[::-1]은 거꾸로 뒤집은 문자열이에요. 회문(앞뒤가 같은 말) 검사는 s == s[::-1] 한 줄이에요.",
-          "문자열은 바꿀 수 없어요(불변). 글자를 고치려면 list(s)로 바꿔 고친 뒤 ''.join(리스트)로 다시 붙여요."
-        ],
-        "viz": "2-1"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "길이 10만 문자열에서 모든 i에 대해 s[i:] == s[i:][::-1]로 '접미사가 회문인지' 검사하면?",
         "choices": [
           "슬라이스와 뒤집기가 매번 O(N)이라 전체 O(N²) → 시간 초과 위험",
@@ -347,6 +332,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "두 단어(길이 최대 10만)가 애너그램인지 검사하는 두 방법의 복잡도는?",
         "choices": [
           "sorted(a) == sorted(b)는 O(N log N), Counter(a) == Counter(b)는 O(N)",
@@ -368,7 +354,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
           "['a', '', 'b', 'c', ''] ['a', '', 'b', 'c']"
         ],
         "answer": 0,
-        "why": "split(' ')은 공백 한 칸마다 자르니 빈 문자열이 생겨요. 인자 없는 split()은 연속 공백과 앞뒤 공백·줄바꿈을 모두 무시해요. 입력 파싱엔 split()이 안전해요.",
+        "why": "split(' ')은 공백 한 칸마다 자르니 빈 문자열이 생겨요. 인자 없는 split()은 연속 공백과 앞뒤 공백·줄바꿈을 모두 무시해요. 단어를 나눌 때는 보통 split()이 안전해요.",
         "verify": true
       }
     ]
@@ -379,16 +365,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "개수 세기",
     "summary": "배열 카운팅 · dict · Counter",
     "steps": [
-      {
-        "kind": "info",
-        "title": "세는 방법 세 가지",
-        "body": [
-          "알파벳처럼 종류가 정해져 있으면 길이 26짜리 리스트를 만들고 cnt[ord(ch) - ord('a')] += 1 로 세요.",
-          "종류를 미리 모르면 dict를 써요: d[w] = d.get(w, 0) + 1",
-          "collections.Counter는 이것을 한 번에 해 줘요. most_common(k)는 많이 나온 순서로 k개를 돌려줘요."
-        ],
-        "viz": "2-2"
-      },
       {
         "kind": "choice",
         "prompt": "값의 범위가 0 ~ 10⁹인 정수 N(≤ 10만)개의 등장 횟수를 세려면?",
@@ -403,6 +379,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "출력은? (Counter에서 빼서 음수가 된 값)",
         "code": "from collections import Counter\na = Counter('aab')\na['c'] -= 1\nprint(len(a), +a)",
         "choices": [
@@ -431,6 +408,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "가장 많이 나온 단어가 여러 개일 때 '사전순으로 가장 앞'을 고르려면?",
         "choices": [
           "min(d, key=lambda w: (-d[w], w))",
@@ -450,16 +428,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "방향 배열 · 회전 · 경계 검사",
     "steps": [
       {
-        "kind": "info",
-        "title": "구현 문제의 핵심",
-        "body": [
-          "시뮬레이션 문제는 어려운 알고리즘 없이 '문제에 적힌 규칙을 그대로' 코드로 옮기면 돼요. 대신 실수하기 쉬워요.",
-          "방향은 숫자로 바꿔요. 0 위, 1 오른쪽, 2 아래, 3 왼쪽이라면 dr = [-1, 0, 1, 0], dc = [0, 1, 0, -1] 표 하나로 이동이 끝나요.",
-          "오른쪽 회전은 d = (d + 1) % 4, 왼쪽 회전은 d = (d + 3) % 4 예요."
-        ],
-        "viz": "2-3"
-      },
-      {
         "kind": "choice",
         "prompt": "출력은? (처음 d = 0, 위쪽)",
         "code": "d = 0\nfor c in 'RRL':\n    d = (d + 1) % 4 if c == 'R' else (d + 3) % 4\nprint(d)",
@@ -472,15 +440,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
         "answer": 0,
         "why": "R → 1, R → 2, L → 1이에요. 오른쪽 두 번, 왼쪽 한 번이면 결국 오른쪽 한 번과 같아요.",
         "verify": true
-      },
-      {
-        "kind": "info",
-        "title": "움직이기 전에 먼저 검사",
-        "body": [
-          "다음 칸 nr, nc = r + dr[d], c + dc[d]를 구한 뒤, 0 <= nr < n and 0 <= nc < m 인지 먼저 확인해요.",
-          "파이썬은 g[-1]이 에러 없이 마지막 칸을 돌려줘서, 검사를 빼먹어도 에러 대신 틀린 답이 나와요. 더 찾기 어려운 버그예요."
-        ],
-        "code": "nr, nc = r + dr[d], c + dc[d]\nif 0 <= nr < n and 0 <= nc < m and g[nr][nc] != '#':\n    r, c = nr, nc"
       },
       {
         "kind": "choice",
@@ -508,6 +467,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "격자 끝을 넘으면 반대편으로 나오는 규칙이에요(% n). 출력은?",
         "code": "n = 3\nr, c = 0, 0\nfor d in 'LLU':\n    dr, dc = {'U': (-1, 0), 'L': (0, -1)}[d]\n    r, c = (r + dr) % n, (c + dc) % n\nprint(r, c)",
         "choices": [
@@ -605,17 +565,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "구간 합을 O(1)에",
     "steps": [
       {
-        "kind": "info",
-        "title": "같은 덧셈을 반복하지 않기",
-        "body": [
-          "'l번째부터 r번째까지의 합'을 M번 물을 때 매번 더하면 한 번에 최대 N번, 전체 O(N × M)이에요.",
-          "미리 P[i] = 앞에서부터 i개의 합을 만들어 두면, 구간 합은 P[r] - P[l-1] 뺄셈 한 번이에요.",
-          "P를 만드는 데 O(N), 질문 하나에 O(1) → 전체 O(N + M)이에요."
-        ],
-        "viz": "3-1"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "누적 합을 P = [sum(a[:i]) for i in range(n + 1)]로 만들면 N = 10만에서?",
         "choices": [
           "sum(a[:i])가 매번 O(i)라 전체 O(N²) → 누적 합의 의미가 없어진다",
@@ -673,17 +624,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "sort · key · 여러 기준",
     "steps": [
       {
-        "kind": "info",
-        "title": "정렬은 O(N log N)",
-        "body": [
-          "a.sort()는 리스트 자체를 정렬하고, sorted(a)는 정렬된 새 리스트를 돌려줘요. 둘 다 O(N log N)이에요.",
-          "key=함수를 주면 그 함수의 결과로 비교해요. 여러 기준은 튜플로: key=lambda x: (기준1, 기준2)",
-          "내림차순 기준이 섞이면 숫자에 -를 붙여요: (-점수, 이름) → 점수 높은 순, 같으면 이름 오름차순."
-        ],
-        "viz": "3-2"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "(점수, 이름)을 점수 내림차순, 같으면 이름 '내림차순'으로 정렬하려고 key=lambda x: (-x[0], -x[1])을 썼어요. 결과는?",
         "choices": [
           "TypeError: 문자열에는 -를 붙일 수 없다 → 이름 기준으로 먼저 정렬하고 점수로 다시 정렬하거나 reverse=True를 활용",
@@ -722,6 +664,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "학생을 '반' 오름차순, 같은 반에선 '점수' 내림차순으로 놓으려 해요. 안정 정렬로 두 번 정렬하는 올바른 순서는?",
         "choices": [
           "점수 내림차순으로 먼저 정렬 → 반 오름차순으로 정렬",
@@ -741,17 +684,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "직사각형 합을 O(1)에",
     "steps": [
       {
-        "kind": "info",
-        "title": "표에서도 미리 더해 두기",
-        "body": [
-          "P[i][j] = (1,1)부터 (i,j)까지 직사각형의 합이에요. 위쪽 + 왼쪽 - 겹친 대각선 + 자기 자신으로 채워요.",
-          "(x1,y1)~(x2,y2) 합 = P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1]",
-          "두 번 빼진 왼쪽 위 조각을 한 번 더해 되돌리는 것이 핵심이에요(포함-배제)."
-        ],
-        "viz": "3-3"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "P를 (N + 1) × (N + 1)이 아니라 N × N으로 만들고 같은 공식을 쓰면, 왼쪽 위 모서리(x1 = 1)를 포함하는 질문에서?",
         "choices": [
           "P[x1 − 1] = P[0]은 실제 첫 행을 가리키고, 0을 기대한 자리가 다른 값이 되어 조용히 틀린다",
@@ -809,15 +743,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "섞어 풀기 · 지금까지 배운 것",
     "steps": [
       {
-        "kind": "info",
-        "title": "유형 이름 없이 골라 봐요",
-        "body": [
-          "실전 문제에는 '누적 합 문제'라고 적혀 있지 않아요. ① N과 질문 수 → ② 되풀이되는 계산 → ③ 도구 순서로 찾아요.",
-          "지금까지 배운 도구를 섞어서 물어요. 틀린 문제는 어떤 단서를 놓쳤는지 해설에서 확인해요."
-        ]
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "수 10만 개에서 '합이 K인 연속 구간'의 개수를 세요. 음수도 있어요. 알맞은 도구는?",
         "choices": [
           "누적 합 + 해시(dict)",
@@ -854,6 +781,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "길이 10만 배열에 'l~r에 v를 더하기'를 10만 번 한 뒤 최종 배열을 한 번만 출력해요. 알맞은 방법은?",
         "choices": [
           "l에 +v, r + 1에 -v를 적고 마지막에 한 번 누적한다",
@@ -866,6 +794,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "리스트 a와 words의 길이가 모두 N이에요. 이 코드의 비용은?",
         "choices": [
           "O(N²): in 리스트와 슬라이싱이 안에 숨어 있다",
@@ -886,17 +815,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "업다운 게임과 O(log N)",
     "steps": [
       {
-        "kind": "info",
-        "title": "업다운 게임 전략",
-        "body": [
-          "1~100 사이 숫자 맞히기에서 가운데 50을 부르면, '업/다운' 대답 하나로 후보가 절반이 돼요.",
-          "정렬된 배열에서도 같아요. 가운데 값과 비교해 왼쪽 절반이나 오른쪽 절반을 통째로 버려요.",
-          "후보가 N개면 log₂N번이면 끝나요. 10억 개도 30번이면 충분해요."
-        ],
-        "viz": "4-1"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "답이 될 수 있는 최댓값을 찾는 반복문이에요: while lo < hi: mid = (lo + hi) // 2, ok(mid)면 lo = mid, 아니면 hi = mid - 1. lo = 3, hi = 4이고 ok(3)이 참이면?",
         "choices": [
           "mid가 계속 3이라 무한 반복한다 → mid를 (lo + hi + 1) // 2로 올림한다",
@@ -909,6 +829,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "배열 자체는 정렬되어 있지 않아도 이분 탐색을 쓸 수 있는 경우는?",
         "choices": [
           "후보를 작은 것부터 검사하면 결과가 불가능 → 가능으로 한 번만 바뀔 때",
@@ -954,15 +875,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "bisect_left · bisect_right",
     "steps": [
       {
-        "kind": "info",
-        "title": "파이썬의 이분 탐색 도구",
-        "body": [
-          "bisect_left(a, x)는 정렬된 a에서 'x 이상'이 처음 나오는 위치, bisect_right(a, x)는 'x 초과'가 처음 나오는 위치예요.",
-          "그래서 x의 개수 = bisect_right(a, x) - bisect_left(a, x), x 이하의 개수 = bisect_right(a, x)예요.",
-          "범위 [lo, hi]에 드는 개수 = bisect_right(a, hi) - bisect_left(a, lo)."
-        ]
-      },
-      {
         "kind": "choice",
         "prompt": "찾는 값이 배열에 없거나 모든 값보다 클 때, 출력은?",
         "code": "from bisect import bisect_left\na = [1, 3, 5]\ni = bisect_left(a, 4)\nprint(i, a[i] == 4, bisect_left(a, 9))",
@@ -992,6 +904,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "정렬 O(N log N) 후 질문 M개를 bisect로 답하면 전체는?",
         "choices": [
           "O((N + M) log N)",
@@ -1022,24 +935,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "답을 이분 탐색하기",
     "summary": "매개변수 탐색",
     "steps": [
-      {
-        "kind": "info",
-        "title": "'최댓값을 구하라'를 '가능한가?'로 바꾸기",
-        "body": [
-          "'랜선을 잘라 K개 이상 만들 때 최대 길이는?'처럼 답을 직접 찾기 어려우면, 질문을 '길이 L로 K개 이상 만들 수 있나?'로 바꿔요.",
-          "L이 작을수록 가능, 커지면 어느 순간부터 불가능 → 가능/불가능이 한 번만 바뀌어요(단조성).",
-          "그 경계를 이분 탐색으로 찾으면 '가능한 L 중 최댓값'이 답이에요."
-        ],
-        "viz": "4-2"
-      },
-      {
-        "kind": "info",
-        "title": "템플릿",
-        "body": [
-          "답 후보 범위 [lo, hi]를 정하고, 가능하면 답을 기록하고 오른쪽으로, 불가능하면 왼쪽으로 좁혀요."
-        ],
-        "code": "lo, hi, ans = 1, max(a), 0\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    if possible(mid):\n        ans = mid\n        lo = mid + 1\n    else:\n        hi = mid - 1\nprint(ans)"
-      },
       {
         "kind": "choice",
         "prompt": "출력은? (길이 mid로 잘랐을 때 나오는 조각 수가 7 이상인 최대 mid)",
@@ -1080,6 +975,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "이번엔 '가능한 값 중 최솟값'(예: 기한 안에 모두 나를 수 있는 가장 작은 트럭)을 찾아요. ok(mid)가 참이면?",
         "choices": [
           "ans = mid로 기록하고 hi = mid - 1로 더 작은 값을 본다",
@@ -1098,16 +994,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "스택: 마지막에 넣은 것부터",
     "summary": "append · pop · 괄호 짝",
     "steps": [
-      {
-        "kind": "info",
-        "title": "접시 쌓기",
-        "body": [
-          "스택은 위에만 넣고 위에서만 꺼내는 통이에요. 나중에 넣은 것이 먼저 나와요(LIFO).",
-          "파이썬 리스트의 append(넣기)와 pop()(꺼내기)이 둘 다 O(1)이라 리스트를 그대로 스택으로 써요.",
-          "'가장 최근 것과 짝 맞추기', '되돌리기'가 나오면 스택이에요. 괄호 검사가 대표예요."
-        ],
-        "viz": "5-1"
-      },
       {
         "kind": "choice",
         "prompt": "'([)]'가 올바른지 검사하려고 소괄호 개수와 대괄호 개수를 따로 셌어요. 결과는?",
@@ -1136,6 +1022,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "실행 취소(undo)와 다시 실행(redo)을 스택 두 개로 만들어요. 취소를 두 번 한 뒤 새 명령을 입력하면?",
         "choices": [
           "새 명령을 undo 스택에 넣고 redo 스택을 비운다",
@@ -1169,17 +1056,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "set · dict",
     "steps": [
       {
-        "kind": "info",
-        "title": "리스트에서 찾기는 느려요",
-        "body": [
-          "x in 리스트는 처음부터 하나씩 비교해 O(N)이에요. 10만 번 물으면 10만 × 10만 = 100억 번이에요.",
-          "set과 dict는 해시라는 방법으로 값의 자리를 바로 계산해서, 넣기·찾기·지우기가 평균 O(1)이에요.",
-          "'본 적 있나?'는 set, '몇 번/어디서 봤나?'는 dict예요."
-        ],
-        "viz": "5-2"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "수 10만 개에서 중복을 지우되 '처음 나온 순서'를 지켜야 해요. 알맞은 코드는?",
         "choices": [
           "list(dict.fromkeys(a))",
@@ -1220,6 +1098,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "글자 구성이 같은 단어끼리(애너그램) 묶으려고 해요. groups[키].append(w)의 키로 알맞은 것은?",
         "choices": [
           "''.join(sorted(w))",
@@ -1238,15 +1117,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "큐와 deque",
     "summary": "먼저 온 것부터 처리",
     "steps": [
-      {
-        "kind": "info",
-        "title": "줄 서기",
-        "body": [
-          "큐는 뒤로 들어와 앞으로 나가요(FIFO). 순서대로 처리하는 문제, BFS에 써요.",
-          "collections.deque는 양쪽 끝 넣기·빼기가 모두 O(1)이에요: append, appendleft, pop, popleft.",
-          "rotate(k)는 오른쪽으로 k칸 돌려요. 원형으로 도는 문제에 편해요."
-        ]
-      },
       {
         "kind": "choice",
         "prompt": "카드 1~4: 맨 위를 버리고, 그다음 맨 위를 맨 아래로. 한 장 남을 때까지 반복하면?",
@@ -1289,6 +1159,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "길이 K인 창의 최댓값을 O(N)에 구하려고 deque를 써요. 새 값 x를 뒤에 넣기 전에 할 일은?",
         "choices": [
           "뒤쪽에서 x보다 작거나 같은 값을 모두 버린다",
@@ -1307,16 +1178,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "단조 스택",
     "summary": "오른쪽에서 처음 만나는 큰 수",
     "steps": [
-      {
-        "kind": "info",
-        "title": "아직 답을 못 찾은 것들을 쌓아 두기",
-        "body": [
-          "'각 원소의 오른쪽에서 처음 나오는 더 큰 수'를 모든 원소마다 찾으면 O(N²)이에요.",
-          "왼쪽부터 보면서, 아직 답을 못 찾은 원소의 위치를 스택에 쌓아요. 새 값이 스택 꼭대기 값보다 크면, 그 새 값이 꼭대기의 답이에요. 꺼내고 또 비교해요.",
-          "스택 안의 값은 항상 위로 갈수록 작거나 같아요(단조). 원소마다 한 번 넣고 한 번 꺼내니 O(N)이에요."
-        ],
-        "viz": "5-3"
-      },
       {
         "kind": "choice",
         "prompt": "출력은? (답이 없으면 -1)",
@@ -1345,6 +1206,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "'왼쪽에서 가장 가까운 더 큰 수(예: 탑 신호)'를 구하려면?",
         "choices": [
           "같은 단조 스택을 쓰되, 스택에 남은 꼭대기가 답",
@@ -1357,6 +1219,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "히스토그램에서 가장 큰 직사각형을 단조 스택으로 구해요. 더 낮은 막대를 만나 어떤 막대가 스택에서 나오는 순간 무엇이 정해질까요?",
         "choices": [
           "그 막대를 높이로 하는 직사각형이 오른쪽으로 어디까지 갈 수 있는지",
@@ -1376,15 +1239,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "2ᴺ · N! · nCr · itertools",
     "steps": [
       {
-        "kind": "info",
-        "title": "모두 해 보기 전에 몇 가지인지 세요",
-        "body": [
-          "N개 중 일부를 고르는 방법(부분집합)은 2ᴺ가지, N개를 줄 세우는 방법(순열)은 N!가지, N개 중 r개를 고르는 방법(조합)은 nCr가지예요.",
-          "2²⁰ ≈ 100만, 10! ≈ 360만이라 이 정도는 전부 확인할 수 있어요. 그래서 N ≤ 20 또는 N ≤ 10이면 완전 탐색을 먼저 떠올려요.",
-          "itertools의 combinations, permutations, product가 경우를 대신 만들어 줘요."
-        ]
-      },
-      {
         "kind": "choice",
         "prompt": "5명 중 '회장과 부회장'을 뽑는 경우와 '대표 두 명'을 뽑는 경우의 수는?",
         "choices": [
@@ -1398,6 +1252,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "주사위를 세 번 던져 합이 10이 되는 모든 결과를 세려고 해요. 알맞은 도구는?",
         "choices": [
           "product(range(1, 7), repeat=3)",
@@ -1441,17 +1296,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "모든 부분집합을 만드는 재귀",
     "steps": [
       {
-        "kind": "info",
-        "title": "갈림길마다 두 갈래",
-        "body": [
-          "원소를 하나씩 보면서 '고른다'와 '안 고른다' 두 갈래로 나뉘는 재귀를 쓰면 모든 부분집합을 만들 수 있어요.",
-          "dfs(i, 합)은 'i번째 원소를 결정할 차례이고 지금까지 합이 이것'이라는 뜻이에요. i == N이면 하나의 부분집합이 완성된 거예요.",
-          "재귀 함수는 ① 끝나는 조건 ② 다음 단계 호출, 두 부분만 있으면 돼요."
-        ],
-        "viz": "6-1"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "재귀가 (i, 현재 합)만 넘기고 있어요. 합이 목표와 같은 부분집합의 '원소'도 출력하려면?",
         "choices": [
           "고른 원소를 path에 넣고 빼며, 성공했을 때 path[:]를 저장한다",
@@ -1492,6 +1338,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "깊이가 10만인 재귀라 setrecursionlimit(10**6)을 썼어요. 그래도 위험한 이유는?",
         "choices": [
           "호출마다 메모리를 써서 프로그램이 강제로 끝날 수 있다 → 직접 만든 스택으로 바꾼다",
@@ -1510,16 +1357,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "백트래킹: 안 되면 되돌아가기",
     "summary": "넣고 → 재귀 → 빼기, 가지치기",
     "steps": [
-      {
-        "kind": "info",
-        "title": "미로에서 막다른 길이면 돌아오기",
-        "body": [
-          "백트래킹은 하나씩 골라 나가다 '이 길은 답이 될 수 없다'가 보이면 더 들어가지 않고 되돌아오는 완전 탐색이에요.",
-          "모양은 항상 같아요: 고른 것을 기록(넣기) → 재귀 → 기록 지우기(빼기). 빼기를 잊으면 다음 갈래에 흔적이 남아요.",
-          "N-Queen처럼 '같은 열·대각선에 이미 퀸이 있으면 그 칸은 건너뛰기'가 가지치기예요. 가지치기가 경우의 수를 크게 줄여요."
-        ],
-        "viz": "6-2"
-      },
       {
         "kind": "choice",
         "prompt": "출력은? (1~3 중 2개를 순서 있게 고르기)",
@@ -1548,6 +1385,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "조합(오름차순만)으로 바꾸려면?",
         "choices": [
           "다음 재귀에서 방금 고른 수보다 큰 수부터 보게 한다",
@@ -1581,17 +1419,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "같은 모양의 작은 문제로",
     "steps": [
       {
-        "kind": "info",
-        "title": "큰 문제 = 작은 문제 + 합치기",
-        "body": [
-          "분할 정복은 문제를 같은 모양의 작은 문제로 나누고(분할), 각각 풀고(정복), 결과를 합쳐요.",
-          "쿼드트리 압축: 영역이 한 색이면 끝, 아니면 4등분해서 각각 다시 압축해요. 병합 정렬, 빠른 거듭제곱도 같은 방식이에요.",
-          "크기를 반씩 줄이면 깊이는 log N이에요."
-        ],
-        "viz": "6-3"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "출력은? (2¹⁰과 함수가 불린 횟수)",
         "code": "calls = 0\ndef power(a, b):\n    global calls\n    calls += 1\n    if b == 0:\n        return 1\n    half = power(a, b // 2)\n    return half * half * (a if b % 2 else 1)\nprint(power(2, 10), calls)",
         "choices": [
@@ -1632,6 +1461,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "a^b mod m을 b = 10¹⁸일 때 구하려면?",
         "choices": [
           "b를 반씩 줄이는 빠른 거듭제곱 (약 60번 곱셈)",
@@ -1651,15 +1481,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "섞어 풀기 · 지금까지 배운 것",
     "steps": [
       {
-        "kind": "info",
-        "title": "문제 문장에서 단서 찾기",
-        "body": [
-          "'최솟값을 최대로', '가능한 가장 큰 값' → 답을 이분 탐색. '가장 최근', '짝' → 스택. '모든 경우', N ≤ 20 → 완전 탐색 · 백트래킹.",
-          "단서는 시작점이에요. 고른 방법이 제약 안에 끝나는지 꼭 계산해 봐요."
-        ]
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "집 20만 채 중 C곳에 공유기를 놓아 '가장 가까운 두 공유기 사이 거리'를 최대로 하려고 해요. 어떻게 풀까요?",
         "choices": [
           "거리 D를 정하고 C개를 놓을 수 있는지 확인하며 D를 이분 탐색한다",
@@ -1696,6 +1519,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "백트래킹이 시간 초과예요. 답을 바꾸지 않으면서 가장 먼저 시도할 것은?",
         "choices": [
           "이미 실패가 확정된 가지를 더 일찍 자른다",
@@ -1727,16 +1551,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "선택 기준과 반례",
     "steps": [
       {
-        "kind": "info",
-        "title": "매 순간 가장 좋아 보이는 것을 고르기",
-        "body": [
-          "그리디는 '지금 이 순간 가장 좋은 것'을 고르고 되돌아보지 않는 방법이에요. 빠르지만, 항상 정답인 건 아니에요.",
-          "그래서 '이 기준으로 고르면 손해 보는 경우가 없다'를 확인해야 해요. 반례를 하나라도 찾으면 그 기준은 틀린 거예요.",
-          "회의실 배정은 '가장 일찍 끝나는 회의부터'가 정답 기준이에요. 일찍 끝날수록 남은 시간이 많기 때문이에요."
-        ],
-        "viz": "7-1"
-      },
-      {
         "kind": "choice",
         "prompt": "동전 1, 3, 4원으로 6원을 만들 때 '큰 동전부터' 그리디는?",
         "choices": [
@@ -1750,6 +1564,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "동전이 500, 100, 50, 10원이면 큰 동전부터 쓰는 그리디가 맞아요. 이를 보장하는 성질은?",
         "choices": [
           "큰 단위가 항상 바로 아래 단위의 배수다",
@@ -1795,16 +1610,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "구간의 양 끝을 한 방향으로만",
     "steps": [
       {
-        "kind": "info",
-        "title": "두 손가락으로 구간 잡기",
-        "body": [
-          "양수 배열에서 '합이 M인 연속 구간'을 찾을 때, 구간 [l, r)의 합이 작으면 r을 늘리고, 크면 l을 줄여요.",
-          "l과 r은 앞으로만 움직이고 각각 최대 N번 움직이니 O(N)이에요. 모든 구간을 보는 O(N²)보다 훨씬 빨라요.",
-          "길이가 고정된 구간을 밀고 가면 '슬라이딩 윈도'예요. 들어오는 값을 더하고 나가는 값을 빼요."
-        ],
-        "viz": "7-2"
-      },
-      {
         "kind": "choice",
         "prompt": "출력은? (합이 5인 연속 구간의 수)",
         "code": "a = [1, 2, 3, 4, 2, 5]\nM = 5\nl = s = cnt = 0\nfor r in range(len(a)):\n    s += a[r]\n    while s > M:\n        s -= a[l]\n        l += 1\n    if s == M:\n        cnt += 1\nprint(cnt)",
@@ -1820,6 +1625,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "이 방법을 음수가 섞인 배열에 쓰면?",
         "choices": [
           "합이 단조롭지 않아 틀릴 수 있다 → 누적 합 + 해시",
@@ -1865,16 +1671,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "가장 작은 것을 계속 꺼내기",
     "steps": [
       {
-        "kind": "info",
-        "title": "항상 가장 작은 것이 맨 앞",
-        "body": [
-          "heapq는 리스트를 '가장 작은 값이 항상 0번에 있는' 힙으로 관리해요. heappush, heappop이 O(log N)이에요.",
-          "매번 정렬하면 O(N log N)씩 들지만, 힙은 넣고 빼는 것만 log N이에요.",
-          "최대 힙은 음수로 넣고 꺼낼 때 다시 -를 붙여요. (우선순위, 값) 튜플을 넣으면 우선순위로 정렬돼요."
-        ],
-        "viz": "7-3"
-      },
-      {
         "kind": "choice",
         "prompt": "heapify한 뒤 맨 앞 값과, 리스트가 정렬되었는지를 출력해요. 결과는?",
         "code": "import heapq\nh = [3, 1, 2]\nheapq.heapify(h)\nprint(h[0], h == sorted(h))",
@@ -1890,6 +1686,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "힙에 (우선순위, 작업 딕셔너리)를 넣었더니 가끔만 TypeError가 나요. 언제, 어떻게 고칠까요?",
         "choices": [
           "우선순위가 같을 때 딕셔너리끼리 비교해서 → (우선순위, 번호, 작업)으로 넣는다",
@@ -1902,6 +1699,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "수 100만 개가 차례로 들어오고, 늘 '지금까지 100번째로 큰 값'을 답해야 해요. 알맞은 방법은?",
         "choices": [
           "크기 100인 최소 힙을 유지하고 맨 앞을 답한다",
@@ -1935,16 +1733,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "정점 · 간선 · 인접 리스트",
     "steps": [
       {
-        "kind": "info",
-        "title": "점과 선",
-        "body": [
-          "그래프는 정점(점)과 간선(선)으로 이루어져요. 도시와 도로, 사람과 친구 관계, 격자의 칸과 이웃 칸이 모두 그래프예요.",
-          "코드로는 인접 리스트를 써요: graph[u]에 u와 연결된 정점들을 담아요. 양방향이면 u → v, v → u 둘 다 넣어요.",
-          "격자는 따로 그래프를 만들지 않고 '상하좌우 칸이 이웃'이라고 생각하면 돼요."
-        ],
-        "code": "n, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    u, v = map(int, input().split())\n    graph[u].append(v)\n    graph[v].append(u)"
-      },
-      {
         "kind": "choice",
         "prompt": "출력은?",
         "code": "edges = [(1, 2), (1, 3), (2, 3), (3, 4)]\ngraph = [[] for _ in range(5)]\nfor u, v in edges:\n    graph[u].append(v)\n    graph[v].append(u)\nprint(graph[3], len(graph[1]))",
@@ -1960,6 +1748,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "정점 10만 개, 간선 20만 개인 그래프를 인접 행렬로 만들면?",
         "choices": [
           "100억 칸이 필요해 메모리가 부족하다",
@@ -1972,6 +1761,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "일방통행 도로에서 '모든 도시 → 회사' 거리를 구해요. 탐색을 한 번만 하려면?",
         "choices": [
           "간선 방향을 모두 뒤집고 회사에서 한 번 탐색한다",
@@ -2002,16 +1792,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "BFS: 가까운 곳부터",
     "summary": "큐로 거리 재기",
     "steps": [
-      {
-        "kind": "info",
-        "title": "물결처럼 퍼지기",
-        "body": [
-          "BFS는 시작점에서 거리 1인 곳을 모두 보고, 그다음 거리 2인 곳을 보는 식으로 넓혀 가요.",
-          "큐에 넣은 순서대로 꺼내니, 먼저 꺼낸 정점이 항상 더 가깝거나 같아요. 그래서 간선 가중치가 모두 같을 때 최단 거리를 구해요.",
-          "방문 표시는 '큐에 넣을 때' 해요. 꺼낼 때 하면 같은 정점이 큐에 여러 번 들어가요."
-        ],
-        "viz": "8-1"
-      },
       {
         "kind": "choice",
         "prompt": "1번에서 각 정점까지의 거리는?",
@@ -2058,6 +1838,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "BFS에서 방문 표시를 큐에 넣을 때가 아니라 '꺼낼 때' 하면 어떤 일이 생길까요?",
         "choices": [
           "같은 정점이 꺼내지기 전에 여러 번 들어가 큐가 커진다",
@@ -2077,17 +1858,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "끝까지 들어갔다 돌아오기",
     "steps": [
       {
-        "kind": "info",
-        "title": "한 덩어리를 통째로 칠하기",
-        "body": [
-          "DFS는 한 방향으로 끝까지 들어갔다가 막히면 돌아와 다른 길로 가요. 재귀나 스택으로 써요.",
-          "'서로 이어진 덩어리(연결 요소)가 몇 개인가'는, 아직 방문 안 한 정점을 만날 때마다 개수를 1 늘리고 그 덩어리 전체를 DFS(또는 BFS)로 방문 처리하면 돼요.",
-          "격자의 섬 개수 세기도 똑같아요. 재귀가 깊어질 수 있으니 sys.setrecursionlimit을 늘리거나 스택을 써요."
-        ],
-        "viz": "8-2"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "무방향 그래프(같은 두 정점 사이 간선은 하나)에서 DFS로 사이클을 찾아요. u를 보던 중 이미 방문한 이웃 v를 만났어요. 언제 사이클일까요?",
         "choices": [
           "v가 u로 오기 직전의 정점(부모)이 아닐 때",
@@ -2112,6 +1884,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "정점 N개인 그래프가 하나로 이어져 있고 간선이 정확히 N - 1개예요. 확실한 것은?",
         "choices": [
           "사이클이 없는 트리다",
@@ -2145,24 +1918,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "동시에 퍼지기 · 상태를 늘린 방문",
     "steps": [
       {
-        "kind": "info",
-        "title": "출발점이 여러 개면 처음에 모두 넣기",
-        "body": [
-          "익은 토마토가 여러 개면, 처음부터 그 칸들을 모두 큐에 넣고 BFS를 한 번만 해요. 그러면 각 칸의 '가장 가까운 출발점까지 거리'가 한 번에 나와요.",
-          "출발점마다 BFS를 따로 하면 출발점 수만큼 느려져요."
-        ],
-        "viz": "8-3"
-      },
-      {
-        "kind": "info",
-        "title": "같은 칸이라도 상황이 다르면 다른 정점",
-        "body": [
-          "'벽을 한 번 부술 수 있다'면, 같은 칸이라도 '아직 안 부숨'과 '이미 부숨'은 앞으로 할 수 있는 일이 달라요.",
-          "그래서 방문 배열을 visited[r][c][부숨 여부]처럼 상태를 하나 더 붙여요. 상태 수가 2배일 뿐 BFS는 그대로예요."
-        ],
-        "viz": "8-4"
-      },
-      {
         "kind": "choice",
         "prompt": "격자 1,000 × 1,000에 출발점이 1,000개. 출발점마다 BFS를 따로 하면?",
         "choices": [
@@ -2176,6 +1931,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "'열쇠 k개를 가진 상태'처럼 열쇠 종류가 6가지라면 상태 수는?",
         "choices": [
           "칸 수 × 2⁶ (열쇠 조합을 비트마스크로)",
@@ -2219,16 +1975,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "한 번 훑어 순서를 만들고, 거꾸로 모으기",
     "steps": [
       {
-        "kind": "info",
-        "title": "트리는 하나로 이어진, 사이클 없는 그래프",
-        "body": [
-          "정점이 N개면 간선은 N - 1개이고, 두 정점 사이의 길은 하나뿐이에요. 뿌리를 정하면 부모와 자식이 생겨요.",
-          "무방향 간선으로 주어지면 뿌리에서 BFS를 하며 '내가 온 쪽(부모)'만 빼고 내려가요. 이때 정점을 본 순서를 저장해 둬요.",
-          "그 순서를 거꾸로 읽으면 자식이 항상 부모보다 먼저 나와요. 그래서 서브트리의 크기나 합을 재귀 없이 모을 수 있어요."
-        ],
-        "code": "g = {1: [2, 3], 2: [1, 4], 3: [1], 4: [2]}\nparent = {1: 0}\norder = [1]\nfor u in order:\n    for v in g[u]:\n        if v != parent[u]:\n            parent[v] = u\n            order.append(v)\nprint(order, parent)"
-      },
-      {
         "kind": "choice",
         "prompt": "뿌리가 1인 트리에서 서브트리 크기를 구해요. 출력은?",
         "code": "parent = [0, 0, 1, 1, 2, 2]\norder = [1, 2, 3, 4, 5]\nsize = [1] * 6\nfor u in reversed(order):\n    size[parent[u]] += size[u]\nprint(*size[1:])",
@@ -2244,6 +1990,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "위 코드에서 reversed를 빼고 앞에서부터 더하면 무엇이 잘못될까요?",
         "choices": [
           "자식의 크기가 다 모이기 전에 부모로 넘어간다",
@@ -2268,6 +2015,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "트리에서 가장 먼 두 정점 사이의 거리(지름)를 구해요. 간선 길이가 모두 양수이고 N = 10만일 때 알맞은 방법은?",
         "choices": [
           "아무 정점에서 가장 먼 A를 찾고, A에서 다시 가장 먼 정점까지 잰다",
@@ -2287,15 +2035,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "메모이제이션",
     "steps": [
       {
-        "kind": "info",
-        "title": "피보나치로 보는 DP",
-        "body": [
-          "fib(n) = fib(n-1) + fib(n-2)를 그대로 재귀로 쓰면 같은 값을 수없이 다시 계산해요. fib(40)도 1억 번 넘게 불려요.",
-          "한 번 계산한 답을 저장해 두고(메모) 다시 필요하면 꺼내 쓰면 각 n을 한 번씩만 계산해요. 이것이 DP의 핵심이에요.",
-          "위에서 재귀 + 메모(톱다운)로 써도 되고, 작은 n부터 표를 채워(바텀업) 써도 돼요."
-        ]
-      },
-      {
         "kind": "choice",
         "prompt": "메모 없는 fib(10)에서 함수가 불린 횟수는?",
         "code": "calls = 0\ndef fib(n):\n    global calls\n    calls += 1\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\nfib(10)\nprint(calls)",
@@ -2311,6 +2050,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "상태가 (위치 i ≤ 1,000, 남은 기회 k ≤ 100)이고, 상태마다 선택지가 2개예요. 메모이제이션의 연산 수는 대략?",
         "choices": [
           "20만: 상태 수 × 선택지 수",
@@ -2335,6 +2075,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "재귀 + 메모를 반복문 DP로 바꿀 때 표를 채우는 순서는 무엇으로 정할까요?",
         "choices": [
           "지금 칸이 필요로 하는 칸이 먼저 채워지는 순서",
@@ -2353,16 +2094,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "점화식 세우는 4단계",
     "summary": "상태 → 전이 → 초기값 → 답",
     "steps": [
-      {
-        "kind": "info",
-        "title": "항상 같은 순서로 생각해요",
-        "body": [
-          "① 상태: dp[i]가 무엇인지 한 문장으로 정해요. 예) dp[i] = i번째 계단까지 오는 최소 비용.",
-          "② 전이: dp[i]를 더 작은 상태로 표현해요. 예) dp[i] = min(dp[i-1], dp[i-2]) + cost[i].",
-          "③ 초기값: 전이로 못 구하는 맨 처음 값. ④ 답: 표의 어느 칸이 정답인지."
-        ],
-        "viz": "9-1"
-      },
       {
         "kind": "choice",
         "prompt": "1, 2, 3을 더해 4를 만드는 방법의 수는? (순서가 다르면 다른 방법)",
@@ -2391,6 +2122,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "계단 점수 문제에 '세 칸을 연속으로 밟을 수 없다'가 있어요. dp[i] = i번째 칸까지의 최대 점수만으로는 왜 부족할까요?",
         "choices": [
           "지금까지 몇 칸을 연속으로 밟았는지 알 수 없어서",
@@ -2403,6 +2135,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "1, 2, 3을 더해 4를 만들어요. 이번엔 수를 바깥 반복에 뒀어요. 출력은? (합을 바깥에 두면 7이었어요)",
         "code": "dp = [1, 0, 0, 0, 0]\nfor c in (1, 2, 3):\n    for i in range(c, 5):\n        dp[i] += dp[i - c]\nprint(dp[4])",
         "choices": [
@@ -2423,16 +2156,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "배낭 DP: 넣을까 말까",
     "summary": "무게 제한 안에서 최대 가치",
     "steps": [
-      {
-        "kind": "info",
-        "title": "물건마다 넣는다 / 안 넣는다",
-        "body": [
-          "물건 N개, 가방 무게 W. 모든 조합(2ᴺ)을 보는 대신 dp[w] = '무게 w 이하로 만들 수 있는 최대 가치'를 물건 하나씩 반영해 갱신해요.",
-          "물건 (무게 wt, 가치 v)을 반영할 때: dp[w] = max(dp[w], dp[w - wt] + v)",
-          "w를 큰 쪽에서 작은 쪽으로 돌아야 같은 물건을 두 번 넣지 않아요. 시간 O(N × W)."
-        ],
-        "viz": "9-2"
-      },
       {
         "kind": "choice",
         "prompt": "가방 7kg, 물건 (6kg, 13), (4kg, 8), (3kg, 6), (5kg, 12)의 최대 가치는?",
@@ -2473,6 +2196,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "물건 100개, 각 가치는 100 이하인데 가방 한도 W가 10억이에요. dp[무게]를 만들 수 없다면?",
         "choices": [
           "dp[가치 합] = 필요한 최소 무게로 뒤집는다",
@@ -2491,16 +2215,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "2차원 DP: 표 채우기",
     "summary": "두 문자열 · 격자",
     "steps": [
-      {
-        "kind": "info",
-        "title": "상태에 변수가 둘이면 표",
-        "body": [
-          "두 문자열을 비교하면 dp[i][j] = 'a의 앞 i글자와 b의 앞 j글자'에 대한 답이에요. LCS가 대표예요.",
-          "a[i] == b[j]면 dp[i][j] = dp[i-1][j-1] + 1, 아니면 max(dp[i-1][j], dp[i][j-1]).",
-          "격자 경로도 같아요. (r, c)에 오는 방법 = 위에서 온 방법 + 왼쪽에서 온 방법. 표를 채우는 순서가 전이 방향과 맞아야 해요."
-        ],
-        "viz": "9-3"
-      },
       {
         "kind": "choice",
         "prompt": "LCS 길이는?",
@@ -2530,15 +2244,8 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
         "verify": true
       },
       {
-        "kind": "info",
-        "title": "계산 순서가 정해지지 않으면",
-        "body": [
-          "욕심쟁이 판다처럼 '더 큰 칸으로만 이동'하면 위→아래 순서가 아니에요. 이럴 땐 값이 큰 칸부터 처리하거나(정렬) 메모이제이션 재귀로 필요한 칸을 먼저 계산해요."
-        ],
-        "viz": "9-4"
-      },
-      {
         "kind": "choice",
+        "hard": true,
         "prompt": "막힌 칸이 있는 격자의 경로 수를 세면서 첫 행을 모두 1로 시작했어요. 첫 행 가운데에 벽이 있으면?",
         "choices": [
           "벽 오른쪽 칸까지 갈 수 있다고 잘못 센다",
@@ -2551,6 +2258,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "두 문자열 길이가 5,000인 LCS의 '길이만' 필요해요. 표 2,500만 칸의 메모리를 줄이려면?",
         "choices": [
           "바로 윗줄과 지금 줄, 두 줄만 남긴다",
@@ -2570,15 +2278,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "자식의 답을 모아 부모의 답 만들기",
     "steps": [
       {
-        "kind": "info",
-        "title": "상태를 두 개로 나눠요",
-        "body": [
-          "이웃한 두 정점을 함께 고를 수 없을 때, 고른 값의 합을 최대로 하는 문제예요.",
-          "pick[u] = u를 골랐을 때, skip[u] = u를 안 골랐을 때의 최대 합이에요. 둘 다 u의 서브트리 안에서만 생각해요.",
-          "u를 고르면 자식은 고를 수 없으니 skip[자식]을 더해요. u를 안 고르면 자식은 자유라 max(pick[자식], skip[자식])을 더해요."
-        ]
-      },
-      {
         "kind": "choice",
         "prompt": "가운데가 10, 양옆 잎이 6인 트리(6 - 10 - 6)예요. 이웃하지 않게 고를 때 최대 합은?",
         "code": "pick, skip = 10, 0\nfor w in (6, 6):\n    child_pick, child_skip = w, 0\n    pick += child_skip\n    skip += max(child_pick, child_skip)\nprint(max(pick, skip))",
@@ -2594,6 +2293,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "u를 안 골랐을 때 자식은 '반드시' 골라야 한다고 생각해 skip[u] += pick[자식]만 했어요. 언제 틀릴까요?",
         "choices": [
           "자식을 건너뛰고 손자를 고르는 편이 더 클 때",
@@ -2618,6 +2318,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "규칙이 '모든 간선의 양 끝 중 적어도 하나는 골라야 한다(최소 개수)'로 바뀌었어요. u를 안 골랐다면 자식은?",
         "choices": [
           "반드시 골라야 한다",
@@ -2636,14 +2337,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "종합 복습 3: 그리디 · 그래프 · DP 가려내기",
     "summary": "섞어 풀기 · 지금까지 배운 것",
     "steps": [
-      {
-        "kind": "info",
-        "title": "헷갈리는 짝을 갈라요",
-        "body": [
-          "'지금 가장 좋은 것'을 고르고 싶으면 작은 반례를 먼저 찾아요. 반례가 있으면 DP나 탐색으로 가요.",
-          "최단 거리에서 이동 비용이 모두 같으면 BFS예요. 비용이 서로 다르면 다음 레벨에서 배울 다익스트라를 써요. 이동에 되돌아올 수 없는 순서가 있으면 DP도 떠올려요."
-        ]
-      },
       {
         "kind": "choice",
         "prompt": "동전 종류가 1, 5, 12원이고 15원을 최소 개수로 만들어요. 그리디(12부터)와 정답은?",
@@ -2682,6 +2375,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "강의마다 시작 · 끝 시각이 있어요. (가) 한 강의실에서 최대한 많이 열기, (나) 모두 열 때 최소 강의실 수. 각각 알맞은 방법은?",
         "choices": [
           "(가) 끝나는 시각순 그리디, (나) 시작 시각순 + 종료 시각 최소 힙",
@@ -2694,6 +2388,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "물건을 '한 번씩만' 쓰는 배낭과 '몇 번이든' 쓰는 배낭의 1차원 dp 차이는?",
         "choices": [
           "한 번씩은 큰 무게부터, 몇 번이든은 작은 무게부터 돈다",
@@ -2712,17 +2407,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "다익스트라: 가중치가 있는 최단 거리",
     "summary": "가장 가까운 곳부터 확정",
     "steps": [
-      {
-        "kind": "info",
-        "title": "BFS에 힙을 더한 것",
-        "body": [
-          "간선마다 길이가 다르면, 지금까지 알려진 거리 중 가장 짧은 정점을 꺼내 '확정'하고, 그 정점을 거쳐 이웃의 거리를 줄여요(완화).",
-          "가장 짧은 것을 매번 찾는 데 힙을 써서 O(M log N)이에요.",
-          "음수 간선이 있으면 '확정'이 틀릴 수 있어 쓸 수 없어요."
-        ],
-        "code": "dist = [INF] * (n + 1)\ndist[s] = 0\nh = [(0, s)]\nwhile h:\n    d, u = heapq.heappop(h)\n    if d > dist[u]:\n        continue\n    for v, w in graph[u]:\n        if d + w < dist[v]:\n            dist[v] = d + w\n            heapq.heappush(h, (dist[v], v))",
-        "viz": "10-1"
-      },
       {
         "kind": "choice",
         "prompt": "1번에서 4번까지의 최단 거리는?",
@@ -2751,6 +2435,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "최단 거리뿐 아니라 '실제로 지나간 도시'도 출력해야 해요. 다익스트라에 더할 것은?",
         "choices": [
           "더 짧은 길로 갱신할 때 prev[v] = u를 적고, 도착지에서 거꾸로 따라간다",
@@ -2763,6 +2448,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "음수 간선이 있으면 다익스트라가 틀릴 수 있는 이유는?",
         "choices": [
           "가장 가깝다고 확정한 정점이 나중에 더 짧아질 수 있어서",
@@ -2781,16 +2467,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "위상 정렬: 순서가 있는 일",
     "summary": "진입 차수 0부터",
     "steps": [
-      {
-        "kind": "info",
-        "title": "먼저 해야 하는 일이 있는 작업들",
-        "body": [
-          "'A를 들어야 B를 들을 수 있다' 같은 관계는 화살표(방향 간선)예요. 모든 화살표를 지키는 순서를 찾는 것이 위상 정렬이에요.",
-          "들어오는 화살표 수(진입 차수)가 0인 일은 바로 할 수 있어요. 그 일을 하고, 그 일에서 나가는 화살표를 지우면 새로 0이 되는 일이 생겨요.",
-          "큐로 반복하면 O(N + M). 끝까지 못 꺼낸 일이 있으면 사이클이 있는 거예요."
-        ],
-        "viz": "10-2"
-      },
       {
         "kind": "choice",
         "prompt": "출력은?",
@@ -2819,6 +2495,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "작업마다 걸리는 시간이 있고, 앞 작업이 끝나면 여러 작업을 동시에 할 수 있어요. 모두 끝나는 가장 빠른 시각은?",
         "choices": [
           "위상 정렬 순서로 '앞 작업들의 완료 시각 중 최댓값 + 내 시간'을 구하고 그중 최댓값",
@@ -2831,6 +2508,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "가능한 순서가 여러 개면 '번호가 작은 작업부터' 해야 해요. 무엇을 바꿀까요?",
         "choices": [
           "큐를 최소 힙으로 바꾼다",
@@ -2849,24 +2527,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "title": "유니온 파인드와 최소 스패닝 트리",
     "summary": "같은 집합인가? · 가장 싸게 모두 잇기",
     "steps": [
-      {
-        "kind": "info",
-        "title": "유니온 파인드",
-        "body": [
-          "parent[x]는 x가 속한 집합의 대표를 따라가는 길이에요. find(x)는 대표를 찾고, union(a, b)는 두 대표를 하나로 이어요.",
-          "find할 때 지나간 정점들을 대표에 바로 붙이면(경로 압축) 거의 O(1)이에요."
-        ],
-        "code": "def find(x):\n    while parent[x] != x:\n        parent[x] = parent[parent[x]]\n        x = parent[x]\n    return x\n\ndef union(a, b):\n    a, b = find(a), find(b)\n    if a != b:\n        parent[b] = a"
-      },
-      {
-        "kind": "info",
-        "title": "크루스칼: 싼 간선부터",
-        "body": [
-          "모든 도시를 가장 싸게 잇는 방법(최소 스패닝 트리)은, 간선을 비용 순으로 보며 '이미 이어진 두 도시가 아니면' 고르는 거예요.",
-          "이미 이어졌는지 확인이 유니온 파인드예요. 정렬 O(M log M)이 전체 시간이에요."
-        ],
-        "viz": "10-3"
-      },
       {
         "kind": "choice",
         "prompt": "출력은?",
@@ -2895,6 +2555,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "도로가 하나씩 '없어질' 때마다 두 도시가 이어져 있는지 물어요. 유니온 파인드로 풀려면?",
         "choices": [
           "마지막 상태에서 시작해 질문을 거꾸로 보며 도로를 다시 잇는다",
@@ -2907,6 +2568,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "출력은? (크루스칼 MST 가중치 합)",
         "code": "edges = sorted([(1, 1, 2), (4, 1, 3), (2, 2, 3), (5, 3, 4), (3, 2, 4)])\nparent = list(range(5))\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\ntotal = 0\nfor w, a, b in edges:\n    ra, rb = find(a), find(b)\n    if ra != rb:\n        parent[ra] = rb\n        total += w\nprint(total)",
         "choices": [
@@ -3271,15 +2933,6 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     "summary": "2차 대비 · 시간 배분 · 검증",
     "steps": [
       {
-        "kind": "info",
-        "title": "시험장에서의 순서",
-        "body": [
-          "① 모든 문제를 먼저 읽고 N과 유형 단서를 적어요. ② 확실한 문제부터 풀어요. ③ 막히면 정해 둔 시간에 넘어가요.",
-          "제출 전에는 가장 작은 입력, 모두 같은 값, 가장 큰 입력을 확인해요. 느린 풀이를 짧게 짜서 작은 무작위 입력으로 비교하면 숨은 오류를 찾을 수 있어요.",
-          "시간 배분에 정답은 없어요. 모의고사를 보며 내 속도에 맞춰 조정해요."
-        ]
-      },
-      {
         "kind": "choice",
         "prompt": "120분에 알고리즘 4문제와 SQL 1문제예요. 다 읽어 보니 SQL은 GROUP BY + JOIN이고, 알고리즘은 하나만 풀이가 바로 보여요. 좋은 시작은?",
         "choices": [
@@ -3293,6 +2946,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "도시 1,000개, 도로 1만 개에 통행료가 있고 1번에서 N번까지 가장 싼 길을 물어요. 알맞은 방법은?",
         "choices": [
           "다익스트라 (heapq)",
@@ -3317,6 +2971,7 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
       },
       {
         "kind": "choice",
+        "hard": true,
         "prompt": "구현 문제에서 규칙이 10가지예요. 틀릴 가능성을 가장 줄이는 방법은?",
         "choices": [
           "규칙마다 함수로 나누고, 한 단계씩 중간 상태를 예제와 비교한다",
@@ -3342,6 +2997,15 @@ export const CONCEPT_LESSONS: ConceptLesson[] = [
     ]
   }
 ];
+
+const EASY: Record<string, Step[]> = { ...EASY_1, ...EASY_2 };
+const isHard = (s: LessonStep) => "hard" in s && !!s.hard;
+
+/** 이해하기 → 쉬운 확인 → 연습 → 도전. */
+export const CONCEPT_LESSONS: ConceptLesson[] = LESSON_QUESTIONS.map((l) => ({
+  ...l,
+  steps: [...(EASY[l.id] ?? []), ...l.steps.filter((s) => !isHard(s)), ...l.steps.filter(isHard)],
+}));
 
 export const PRACTICES: Practice[] = [
   {
@@ -4324,16 +3988,16 @@ export const CHAPTERS: Record<number, ChapterItem[]> = {
       "id": "8-3"
     },
     {
-      "kind": "problem",
-      "id": "8-4"
-    },
-    {
       "kind": "lesson",
       "id": "c8-5"
     },
     {
       "kind": "practice",
       "id": "p8-3"
+    },
+    {
+      "kind": "problem",
+      "id": "8-4"
     }
   ],
   "9": [
@@ -4393,19 +4057,19 @@ export const CHAPTERS: Record<number, ChapterItem[]> = {
   "10": [
     {
       "kind": "lesson",
-      "id": "c10-1"
-    },
-    {
-      "kind": "problem",
-      "id": "10-1"
-    },
-    {
-      "kind": "lesson",
       "id": "c10-2"
     },
     {
       "kind": "problem",
       "id": "10-2"
+    },
+    {
+      "kind": "lesson",
+      "id": "c10-1"
+    },
+    {
+      "kind": "problem",
+      "id": "10-1"
     },
     {
       "kind": "lesson",

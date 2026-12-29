@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CRIT_COMBO, HEARTS, bossDamage, rankOf, type Rank } from "@/games/algo/gamify";
-import { answerText, hashSeed, isAnswered, isCorrect, shuffle, type Question, type Step } from "@/games/algo/quiz";
+import { answerText, hashSeed, isAnswered, isChallenge, isCorrect, shuffle, type Question, type Step } from "@/games/algo/quiz";
 import type { CampBoss } from "@/games/algo/camp";
 import { getAlgoProgress } from "@/lib/algoStorage";
-import { BugView, ChoiceView, FillView, InfoView, MatchView, OrderView } from "./QuestionViews";
+import { BugView, ChoiceView, FillView, InfoView, MatchView, OrderView, ReviewCards, WordHelp } from "./QuestionViews";
 
 type Phase = "intro" | "answer" | "feedback" | "done" | "failed";
 
@@ -117,7 +117,7 @@ export default function QuizGame({ id, title, steps, boss, headerExtra, onMiss, 
       ...run,
       phase: "feedback",
       correct: ok,
-      hearts: run.hearts - (ok ? 0 : 1),
+      hearts: run.hearts - (ok || isChallenge(step) ? 0 : 1),
       mistakes: run.mistakes + (ok ? 0 : 1),
       missed: ok || run.missed.includes(index) ? run.missed : [...run.missed, index],
       combo,
@@ -308,6 +308,11 @@ export default function QuizGame({ id, title, steps, boss, headerExtra, onMiss, 
         {step.kind === "order" ? <OrderView step={step} bank={bank} picked={run.slots} locked={feedback} onChange={(slots) => setRun({ ...run, slots })} /> : null}
         {step.kind === "fill" ? <FillView step={step} bank={bank} slots={run.slots} reveal={feedback} onChange={(slots) => setRun({ ...run, slots })} /> : null}
         {step.kind === "match" ? <MatchView step={step} bank={bank} slots={run.slots} reveal={feedback} onChange={(slots) => setRun({ ...run, slots })} /> : null}
+        {/* Closed again on the next step. */}
+        <div key={`${index}:${run.attempt}`}>
+          <ReviewCards steps={steps} before={index} />
+          <WordHelp step={step} />
+        </div>
       </div>
 
       <Footer feedback={feedback} correct={run.correct} cheer={cheer(run.combo, run.finished)} step={step} ready={ready} onPrimary={onPrimary} />
@@ -384,12 +389,22 @@ function Footer({ feedback, correct, cheer, step, ready, onPrimary }: { feedback
         <div className="max-h-48 min-w-0 flex-1 overflow-y-auto" aria-live="polite">
           {feedback && step.kind !== "info" ? (
             <>
-              <p className={`text-lg font-bold ${correct ? "text-emerald-300" : "text-rose-300"}`}>{correct ? cheer : "아쉬워요. 잠시 뒤에 다시 나와요"}</p>
+              <p className={`text-lg font-bold ${correct ? "text-emerald-300" : "text-rose-300"}`}>{correct ? cheer : "괜찮아요. 설명을 읽으면 잠시 뒤에 다시 나와요"}</p>
               {correct || step.kind === "match" ? null : step.kind === "choice" ? (
                 <p className="text-sm text-rose-100">정답: {answerText(step)}</p>
               ) : (
                 <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 whitespace-pre text-rose-100">{answerText(step)}</pre>
               )}
+              {step.kind === "order" && step.notes?.some(Boolean) ? (
+                <ol className="mt-1 space-y-1.5 text-xs leading-5 text-stone-200">
+                  {step.lines.map((l, i) => (
+                    <li key={i}>
+                      <code className="block overflow-x-auto font-mono whitespace-pre text-amber-100">{l}</code>
+                      <span className="text-stone-300">↳ {step.notes![i]}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
               {step.why ? <p className={`mt-1 text-sm leading-6 ${correct ? "text-emerald-100/80" : "text-rose-100/80"}`}>{step.why}</p> : null}
             </>
           ) : null}

@@ -13,6 +13,7 @@ import { getAlgoProgress, getServerAlgoProgress, subscribeAlgo, type AlgoProgres
 import { LAYOUT_CLASS, NodeTrail, PathHeader, QuestCard, SIDEBAR_CLASS, StatCard, PathUnitSection, usePathSelection, useUnitFolds, type UiNode } from "@/components/path/PathUI";
 import FavoritesPanel from "@/components/favorites/FavoritesPanel";
 import { drillsOfLevel } from "@/games/algo/bank";
+import { difficultyOf } from "@/games/algo/difficulty";
 import PlanCard from "./PlanCard";
 
 const ICON: Record<NodeKind, string> = { learn: "📘", practice: "🛠️", quiz: "💡", solve: "⌨️", sheet: "📄", exam: "⏱️", boss: "👾", drill: "✍️", sql: "🗄️" };
@@ -81,7 +82,7 @@ function Path({ progress }: { progress: AlgoProgress }) {
           key: n.key,
           icon: n.kind === "boss" ? getCampBoss(n.ref)!.icon : ICON[n.kind],
           title: n.title,
-          kind: n.world ? (n.kind === "learn" ? "스테이지" : n.kind === "practice" ? "실전 미션" : KIND_LABEL[n.kind]) : `${KIND_LABEL[n.kind]}${n.kind === "solve" || n.kind === "quiz" || n.kind === "sql" ? ` · ${n.ref}` : ""}`,
+          kind: n.world ? (n.kind === "learn" ? "스테이지" : n.kind === "practice" ? "실전 미션" : KIND_LABEL[n.kind]) : `${KIND_LABEL[n.kind]}${n.kind === "solve" || n.kind === "quiz" || n.kind === "sql" ? ` · ${n.ref}` : ""}${["solve", "practice", "drill"].includes(n.kind) ? ` · ${difficultyOf(n.ref)}` : ""}`,
           href: n.href,
           state: states[n.key],
           xp: n.xp,

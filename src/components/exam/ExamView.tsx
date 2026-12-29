@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import CodeEditor from "@/components/algo/CodeEditor";
+import FnStatement from "@/components/algo/solve/FnStatement";
+import SolveLayout from "@/components/algo/solve/SolveLayout";
+import SolvePanel from "@/components/algo/solve/SolvePanel";
+import { useSolve, type FnTask } from "@/components/algo/solve/useSolve";
 import TopStats from "@/components/algo/TopStats";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
 import { bootRunner } from "@/components/algo/pyRunner";
 import DialectToggle, { useSqlDialect } from "@/components/sql/DialectToggle";
 import SqlEditor from "@/components/sql/SqlEditor";
 import { SqlHighlight } from "@/components/sql/SqlHighlight";
-import { bootSqlRunner } from "@/components/sql/sqlRunner";
+import { bootSqlRunner, runSql } from "@/components/sql/sqlRunner";
 import { clock, drawItems, examXp, getExam, isSqlItem, itemKey, PASS_LABEL, passLine, passVerdict, type ExamDef, type PassVerdict } from "@/games/exam/exams";
 import type { Dialect } from "@/games/sql/dialect";
+import type { QueryResult } from "@/games/sql/judge";
 import {
   clearExamRun,
   finishExam,
@@ -23,7 +27,7 @@ import {
   subscribeAlgo,
   type ExamRun,
 } from "@/lib/algoStorage";
-import { EXAM_POOLS, gradeItem, resolveItem, runExample, type ExamTask, type Graded, type RunResult } from "./examItems";
+import { EXAM_POOLS, gradeSql, resolveItem, type ExamTask, type Graded } from "./examItems";
 
 export default function ExamView({ examId }: { examId: string }) {
   const exam = getExam(examId)!;
@@ -188,12 +192,16 @@ function Running({ exam, run }: { exam: ExamDef; run: ExamRun }) {
           );
         })}
       </nav>
-      {task ? <Workspace key={itemKey(task.item)} examId={exam.id} no={idx + 1} task={task} run={run} /> : null}
+      {!task ? null : task.fn ? (
+        <PythonWorkspace key={itemKey(task.item)} examId={exam.id} no={idx + 1} task={task} fn={task.fn} run={run} />
+      ) : (
+        <SqlWorkspace key={itemKey(task.item)} examId={exam.id} no={idx + 1} task={task} run={run} />
+      )}
     </>
   );
 }
 
-function Statement({ no, task }: { no: number; task: ExamTask }) {
+function SqlStatement({ no, task }: { no: number; task: ExamTask }) {
   return (
     <section className="min-w-0 space-y-3 rounded-2xl border border-stone-800 bg-stone-900/60 p-4 text-[15px] leading-7 text-stone-300 sm:p-5">
       <h2 className="text-lg font-semibold text-stone-100">
@@ -207,16 +215,10 @@ function Statement({ no, task }: { no: number; task: ExamTask }) {
         <div key={s.label} className="text-sm">
           <div className="text-xs font-semibold text-stone-500">{s.label}</div>
           {s.lines.map((l) => (
-            <p key={l} className={task.lang === "sql" ? "font-mono text-[13px] text-stone-300" : ""}>
+            <p key={l} className="font-mono text-[13px] text-stone-300">
               {l}
             </p>
           ))}
-        </div>
-      ))}
-      {task.examples.map((ex, i) => (
-        <div key={i} className="grid gap-2 sm:grid-cols-2">
-          <Pre label={`예제 입력 ${i + 1}`}>{ex.input}</Pre>
-          <Pre label={`예제 출력 ${i + 1}`}>{ex.output}</Pre>
         </div>
       ))}
     </section>
@@ -232,15 +234,53 @@ function Pre({ label, children, sql = false }: { label: string; children: string
   );
 }
 
-function Workspace({ examId, no, task, run }: { examId: string; no: number; task: ExamTask; run: ExamRun }) {
+function PythonWorkspace({ examId, no, task, fn, run }: { examId: string; no: number; task: ExamTask; fn: FnTask; run: ExamRun }) {
+  const key = itemKey(task.item);
+  const [code, setCode] = useState(run.codes[key] ?? task.starter);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const solve = useSolve({
+    task: fn,
+    code,
+    exam: true,
+    onSubmit: (ok) => {
+      saveExamCode(examId, key, code);
+      recordExamSubmit(examId, key, ok);
+    },
+  });
+  const onCode = (next: string) => {
+    setCode(next);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => saveExamCode(examId, key, next), 400);
+  };
+  return (
+    <SolveLayout
+      tabs={[{ id: "problem", label: "문제" }]}
+      tab="problem"
+      onTab={() => {}}
+      height="lg:h-[calc(100dvh-12.5rem)]"
+      left={
+        <>
+          <h2 className="text-lg font-semibold text-stone-100">
+            <span className="mr-2 tabular-nums text-amber-500">{no}.</span>
+            {task.title}
+            {run.solved.includes(key) ? <span className="ml-3 text-sm font-medium text-emerald-400">✓ 맞힌 문제</span> : null}
+          </h2>
+          <FnStatement spec={fn.spec} examples={fn.examples} plain />
+        </>
+      }
+      right={<SolvePanel solve={solve} code={code} onCode={onCode} />}
+    />
+  );
+}
+
+function SqlWorkspace({ examId, no, task, run }: { examId: string; no: number; task: ExamTask; run: ExamRun }) {
   const key = itemKey(task.item);
   const [code, setCode] = useState(run.codes[key] ?? task.starter);
   const [busy, setBusy] = useState<string | null>(null);
   const [graded, setGraded] = useState<Graded | null>(null);
-  const [ran, setRan] = useState<RunResult | null>(null);
+  const [ran, setRan] = useState<QueryResult | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const solved = run.solved.includes(key);
-  const Editor = task.lang === "sql" ? SqlEditor : CodeEditor;
 
   const onCode = (next: string) => {
     setCode(next);
@@ -251,7 +291,7 @@ function Workspace({ examId, no, task, run }: { examId: string; no: number; task
     if (busy) return;
     setBusy("실행 중…");
     setGraded(null);
-    setRan(await runExample(task, code));
+    setRan(await runSql(task.dialect, "sample", code, 200));
     setBusy(null);
   };
   const submit = async () => {
@@ -261,7 +301,7 @@ function Workspace({ examId, no, task, run }: { examId: string; no: number; task
     setGraded(null);
     setBusy("채점 준비 중…");
     try {
-      const g = await gradeItem(task, code, setBusy);
+      const g = await gradeSql(task, code, setBusy);
       recordExamSubmit(examId, key, g.ok);
       setGraded(g);
     } catch {
@@ -273,13 +313,13 @@ function Workspace({ examId, no, task, run }: { examId: string; no: number; task
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Statement no={no} task={task} />
+      <SqlStatement no={no} task={task} />
       <section className="min-w-0 space-y-3">
-        {task.lang === "sql" ? <DialectToggle /> : null}
-        <Editor value={code} onChange={onCode} onRun={runIt} onRunAlt={submit} minHeight="min-h-[20rem]" />
+        <DialectToggle />
+        <SqlEditor value={code} onChange={onCode} onRun={runIt} onRunAlt={submit} minHeight="min-h-[20rem]" />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={runIt} disabled={!!busy} className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-stone-500 disabled:opacity-50">
-            ▶ {task.lang === "sql" ? "예시 데이터로 실행" : "예제로 실행"}
+            ▶ 예시 데이터로 실행
           </button>
           <button type="button" onClick={submit} disabled={!!busy} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-amber-500 disabled:opacity-50">
             제출 · 채점
@@ -290,20 +330,14 @@ function Workspace({ examId, no, task, run }: { examId: string; no: number; task
         <div aria-live="polite" className="space-y-2 text-sm">
           {busy ? <p className="text-stone-400">{busy}</p> : null}
           {graded ? <p className={graded.ok ? "font-medium text-emerald-300" : "text-red-300"}>{graded.message}</p> : null}
-          {ran?.kind === "python" ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Pre label={ran.same ? "내 출력 ✓ 예제와 같아요" : "내 출력"}>{ran.error ? `${ran.stdout}\n${ran.error}` : ran.stdout || "(출력 없음)"}</Pre>
-              <Pre label="예제 출력">{ran.expected}</Pre>
-            </div>
-          ) : null}
-          {ran?.kind === "sql" ? <SqlResult result={ran.result} /> : null}
+          {ran ? <SqlResult result={ran} /> : null}
         </div>
       </section>
     </div>
   );
 }
 
-function SqlResult({ result }: { result: Extract<RunResult, { kind: "sql" }>["result"] }) {
+function SqlResult({ result }: { result: QueryResult }) {
   if (result.error) return <p className="whitespace-pre-wrap text-red-300">{result.error}</p>;
   return (
     <div className="max-h-72 overflow-auto rounded-lg border border-stone-800">

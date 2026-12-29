@@ -74,7 +74,7 @@ function PlainTopic({ topic, progress }: { topic: Topic; progress: AlgoProgress 
         </div>
       }
       list={<TopicList topic={topic} progress={progress} />}
-      read={<LessonCards topic={topic} solvedMore={progress.mockSolved} solvedLessons={progress.lessons} />}
+      read={<LessonCards topic={topic} progress={progress} solvedLessons={progress.lessons} />}
       write={<TopicVizPanel topic={topic} />}
     />
   );

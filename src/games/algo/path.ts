@@ -10,6 +10,7 @@
  * problems (plan.ts) and sometimes a mock exam shaped like the real test
  * (exams.ts `after`). The last unit is long implementation and mock exams.
  */
+import { byDifficulty } from "./difficulty";
 import { XP } from "./gamify";
 import { FINAL_LEVEL, LEVELS, LEVEL_ORDER, isLevelUnlocked, isRetired, problemsOfLevel } from "./levels";
 import { UNIT_EXTRAS } from "./plan";
@@ -121,7 +122,7 @@ function extraNodes(level: number): PathNode[] {
   const extras = UNIT_EXTRAS[level];
   if (!extras) return [];
   return [
-    ...extras.drills.map((id): PathNode => ({ key: `drill:${id}`, kind: "drill", ref: id, title: findBankProblem(id)!.title, href: bankHref(id), unit: level, xp: XP.drill, section: "drill" })),
+    ...byDifficulty(extras.drills.map((id) => ({ id }))).map(({ id }): PathNode => ({ key: `drill:${id}`, kind: "drill", ref: id, title: findBankProblem(id)!.title, href: bankHref(id), unit: level, xp: XP.drill, section: "drill" })),
     ...sqlCoreOf(extras.sql).map((q): PathNode => ({ key: `sql:${q.id}`, kind: "sql", ref: q.id, title: q.title, href: `/sql/${q.id}`, unit: level, xp: sqlSolveXp(q.level), section: "sql" })),
   ];
 }

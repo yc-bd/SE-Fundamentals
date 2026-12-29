@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { findBankProblem } from "../bank";
-import { getConceptLesson } from "../chapters";
+import { getConceptLesson, getPractice } from "../chapters";
 import { explainPythonLine } from "../lineExplain";
+import { getSheetTopic, SHEET_TOPICS } from "../sheet";
 import { sameOutput } from "../util";
 import { getViz } from "../viz";
 import { GRID_COLS, GRID_ROWS, gridSearch, pairSum, parseNumbers, uniqueWindow } from "../viz/interactive";
@@ -194,23 +195,22 @@ describe("roadmap", () => {
   });
   it("links to problems, warmups and animations that exist", () => {
     for (const t of TOPICS) {
-      for (const m of t.more) expect(findBankProblem(m.id)?.title, `${t.id} ${m.id}`).toBe(m.title);
+      for (const m of t.more) expect((findBankProblem(m.id) ?? getPractice(m.id))?.title, `${t.id} ${m.id}`).toBe(m.title);
       for (const w of t.warmups ?? []) expect(getConceptLesson(w.id)?.title, `${t.id} warmup ${w.id}`).toBe(w.title);
       if (t.viz?.kind === "anim") expect(getViz(t.viz.id), t.id).toBeDefined();
       expect(t.viz || t.ascii || t.visualgo || t.optional, t.id).toBeTruthy();
     }
   });
-  it("per-line notes match code line counts and fallback explains every non-empty line", () => {
+  it("per-line notes match code line counts, topics name cheatsheet topics and the fallback explains every line", () => {
     for (const w of Object.values(WEAPONS)) {
       if (w.notes) expect(w.notes.length, `weapon ${w.name}`).toBe(w.code.split("\n").length);
     }
+    for (const line of SHEET_TOPICS.flatMap((t) => t.codes.flatMap((c) => c.code.split("\n")))) {
+      if (line.trim()) expect(explainPythonLine(line).length, line).toBeGreaterThan(0);
+    }
     for (const t of TOPICS) {
-      for (const tpl of t.lesson?.templates ?? []) {
-        if (tpl.notes) expect(tpl.notes.length, `${t.id} ${tpl.title}`).toBe(tpl.code.split("\n").length);
-        for (const line of tpl.code.split("\n")) {
-          if (line.trim()) expect(explainPythonLine(line).length, `${t.id} ${line}`).toBeGreaterThan(0);
-        }
-      }
+      if (t.lesson) expect(t.lesson.sheet.length, t.id).toBeGreaterThan(0);
+      for (const id of t.lesson?.sheet ?? []) expect(getSheetTopic(id), `${t.id} ${id}`).toBeTruthy();
     }
   });
   it("every topic has lectures with well-formed, unique videos", () => {
@@ -225,12 +225,12 @@ describe("roadmap", () => {
     }
   });
   it("counts progress and finds the next problem", () => {
-    const p = { trainSolved: ["two-sum"], mockSolved: ["mock:n1-2"] };
-    expect(topicProgress(TOPICS[0], p)).toEqual({ done: 2, total: 7 });
+    const p = { trainSolved: ["two-sum"], basics: ["p2-1"], mockSolved: ["mock:n1-2"] };
+    expect(topicProgress(TOPICS[0], p)).toEqual({ done: 3, total: 10 });
     expect(nextTrain(p)!.id).toBe("unfinished-runner");
     expect(nextTrain(p, "longest-unique")!.id).toBe("valid-parentheses");
     expect(nextTrain(p, TRAIN_PROBLEMS.at(-1)!.id)!.id).toBe("unfinished-runner");
-    expect(nextTrain({ trainSolved: TRAIN_PROBLEMS.map((x) => x.id), mockSolved: [] })).toBeUndefined();
+    expect(nextTrain({ trainSolved: TRAIN_PROBLEMS.map((x) => x.id) })).toBeUndefined();
   });
 });
 

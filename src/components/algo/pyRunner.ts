@@ -1,5 +1,6 @@
 "use client";
 
+import type { CallOutput } from "@/games/algo/fn/feedback";
 import type { RawTrace } from "@/games/algo/trace";
 
 /**
@@ -103,6 +104,29 @@ export async function runPython(code: string, input: string, limitMs: number): P
     };
     w.addEventListener("message", onMessage);
     w.postMessage({ type: "run", id, code, input });
+  });
+}
+
+/** Calls the code's `solution(...)` once. `args` are JSON texts; reading them is not counted in the time. */
+export async function callPython(code: string, args: string[], limitMs: number): Promise<CallOutput> {
+  await bootRunner();
+  const w = worker!;
+  const id = nextId++;
+  return new Promise<CallOutput>((resolve) => {
+    const timer = window.setTimeout(() => {
+      w.removeEventListener("message", onMessage);
+      restart();
+      resolve({ value: null, problem: null, stdout: "", error: null, timeMs: limitMs, timedOut: true });
+    }, limitMs + 800);
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== "called" || e.data.id !== id) return;
+      window.clearTimeout(timer);
+      w.removeEventListener("message", onMessage);
+      const { value, problem, stdout, error, timeMs } = e.data;
+      resolve({ value, problem, stdout, error, timeMs, timedOut: timeMs > limitMs });
+    };
+    w.addEventListener("message", onMessage);
+    w.postMessage({ type: "call", id, code, args: `[${args.join(", ")}]` });
   });
 }
 

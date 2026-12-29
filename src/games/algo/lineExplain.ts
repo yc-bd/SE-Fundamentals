@@ -94,6 +94,7 @@ function matchLine(c: string): string {
   if (/=\s*Counter\(/.test(c)) return `각 값이 몇 번 나왔는지 자동으로 세어 주는 Counter(${c.split("=")[0].trim()})를 만들어요.`;
 
   // Function definition
+  if (c.startsWith("def solution(") && c.endsWith(":")) return `채점기가 부르는 함수예요. 괄호 안(${c.slice(13, -2)})에 문제의 입력값이 이미 들어 있어요.`;
   if (c.startsWith("def ") && c.endsWith(":")) {
     const sig = c.slice(4, -1);
     return `${sig}라는 이름의 함수를 만들어요. 필요할 때마다 불러서 재사용해요.`;
@@ -153,6 +154,16 @@ function matchLine(c: string): string {
     const [lhs, rhs] = c.split(" -= ");
     return `${lhs.trim()}에서 ${rhs.trim()}을(를) 빼요.`;
   }
+  if (c.startsWith("nonlocal ")) return `바깥 함수에 있는 ${c.slice(9)} 변수를 이 안에서도 고칠 수 있게 해요.`;
+  if (c.includes(".appendleft(")) return `${c.split(".appendleft(")[0]}의 맨 앞에 값을 넣어요.`;
+  if (c.includes(".extend(")) return `${c.split(".extend(")[0]}의 뒤에 여러 값을 한꺼번에 이어 붙여요.`;
+  if (c.startsWith("del ")) return `${c.slice(4)}을(를) 지워요.`;
+  const op = c.match(/^(.+?) (\*|\/\/|%|\||&|\^|>>|<<)= (.+)$/);
+  if (op) return `${op[1]} ${op[2]} ${op[3]}을(를) 계산해서 ${op[1]}에 다시 저장해요.`;
+  const call = c.match(/^([a-z_]\w*)\((.*)\)$/);
+  if (call) return `${call[1]} 함수를 불러요.${call[2] ? ` 이번에는 ${call[2]} 값을 넘겨요.` : ""}`;
+  const assigned = explainAssignment(c);
+  if (assigned) return assigned;
   if (c.includes(" = ")) {
     const idx = c.indexOf(" = ");
     const lhs = c.slice(0, idx).trim();
@@ -161,4 +172,33 @@ function matchLine(c: string): string {
   }
 
   return "이 줄의 명령을 실행해요.";
+}
+
+/** The assignments that fill most answers, in words that say what the value is for. */
+function explainAssignment(c: string): string | null {
+  const m = c.match(/^([^=<>!]+?) = (.+)$/);
+  if (!m || m[2].includes(" = ")) return null;
+  const [, to, v] = m;
+  let g: RegExpMatchArray | null;
+  if ((g = v.match(/^\[\[(.+?)\] \* (.+?) for _ in range\((.+)\)\]$/))) return `모든 칸이 ${g[1]}인 표를 만들어요. ${g[3]}줄이고, 한 줄에 ${g[2].replace(/^\((.+)\)$/, "$1")}칸이에요.`;
+  if ((g = v.match(/^\[\[\] for _ in range\((.+)\)\]$/))) return `빈 리스트를 ${g[1]}개 만들어요. 번호마다 이어진 것들을 따로 담아 둘 칸이에요.`;
+  if ((g = v.match(/^\[([^[\],]+)\] \* (.+)$/))) return `${g[1]}이(가) ${g[2].replace(/^\((.+)\)$/, "$1")}개 들어 있는 리스트를 만들어요.`;
+  if ((g = v.match(/^\[(.+) for (.+?) in (.+?)( if .+)?\]$/)) && !g[1].includes(" for ")) return `${g[3]}에서 ${g[2]}를 하나씩 꺼내${g[4] ? `, ‘${g[4].slice(4)}’인 것만 골라` : ""} ${g[1]}을(를) 모은 리스트를 만들어요.`;
+  if (/^float\(["']inf["']\)$/.test(v)) return `${to}에 무한대를 넣어요. 어떤 수보다도 커서 ‘아직 답이 없음’을 나타내기 좋아요.`;
+  if ((g = v.match(/^sorted\((\w+)\)$/))) return `${g[1]}을(를) 작은 것부터 줄 세운 새 리스트를 ${to}에 담아요.`;
+  if ((g = v.match(/^sorted\((.+), key=/))) return `${g[1]}을(를) 정해진 기준대로 줄 세워 ${to}에 담아요.`;
+  if (v === "(lo + hi) // 2" || v === "(lo + hi + 1) // 2") return "살펴볼 범위의 한가운데 값을 골라요.";
+  if (v === "mid + 1" || v === "mid - 1") return `답은 가운데보다 ${v === "mid + 1" ? "큰" : "작은"} 쪽에 있으니 나머지 반은 버려요.`;
+  if ((g = v.match(/^len\((\w+)\)$/))) return `${g[1]}의 길이(개수)를 세어 ${to}에 담아요.`;
+  if ((g = v.match(/^len\((\w+)\), len\(\1\[0\]\)$/))) return `${g[1]}의 세로 줄 수와 가로 칸 수를 ${to}에 담아요.`;
+  if (/^(True|False)$/.test(v)) return v === "True" ? `${to}에 True(그렇다)를 적어 표시해 둬요.` : `${to}에 False(아니다)를 적어 둬요.`;
+  if (/^-?\d+$|^(["']).*\1$/.test(v)) return to.includes(" = ") ? `모두 ${v}로 맞춰요.` : `${to}에 ${v}을(를) 넣어요.`;
+  if (/^[\w., -]+$/.test(v) && v.includes(", ") && to.includes(", ")) {
+    const a = to.split(", ");
+    const b = v.split(", ");
+    if (a.length === 2 && a[0] === b[1] && a[1] === b[0]) return `${a[0]}와(과) ${a[1]}의 값을 서로 바꿔요.`;
+    if (a.length === b.length) return `${a.map((x, i) => `${x}에 ${b[i]}`).join(", ")}을(를) 넣어요.`;
+  }
+  if (/^[\w.]+(\[[^\]]+\])*$/.test(v)) return `${v}의 값을 ${to}에 담아요.`;
+  return `${v}을(를) 계산해서 ${to}에 담아요.`;
 }

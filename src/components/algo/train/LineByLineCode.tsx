@@ -45,7 +45,7 @@ export default function LineByLineCode({
       </div>
       {open ? (
         <div className="overflow-x-auto rounded-lg border border-stone-800 bg-stone-950 p-3">
-          <ol className="space-y-2">
+          <ol className="space-y-3">
             {lines.map((line, i) => {
               const note = notes?.[i] ?? explainPythonLine(line);
               if (!line.trim()) {
@@ -58,7 +58,7 @@ export default function LineByLineCode({
                     <code className="whitespace-pre text-stone-100">{line}</code>
                   </div>
                   {note ? (
-                    <p className="mt-0.5 pl-[1.875rem] text-xs leading-5 text-amber-200/85">
+                    <p className="mt-0.5 pl-[1.875rem] text-sm leading-6 text-amber-200/90">
                       <span className="mr-1 text-amber-500/80" aria-hidden>
                         ↳
                       </span>

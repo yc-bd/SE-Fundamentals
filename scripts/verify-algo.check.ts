@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDES } from "../src/games/algo/guides";
 import { PROBLEMS } from "../src/games/algo/levels";
 import { CHEAT_TEMPLATES, SYNTAX_LESSONS } from "../src/games/algo/syntax";
-import { PY_CHAPTERS } from "../src/games/algo/cheatsheet";
+import { SHEET_TOPICS } from "../src/games/algo/sheet";
 import { SYNTAX_QUIZ } from "../src/games/algo/syntaxQuiz";
 import { readFileSync } from "node:fs";
 import { CAMP_BOSSES, CAMP_STAGES } from "../src/games/algo/camp";
@@ -20,7 +20,7 @@ import { filledCode, fixedCode } from "../src/games/algo/quiz";
 import { ALL_LESSONS, ALL_PRACTICES, CONCEPT_LESSONS } from "../src/games/algo/chapters";
 import { MOCK_PROBLEMS } from "../src/games/algo/mockProblems";
 import { DRILL_PROBLEMS } from "../src/games/algo/drillProblems";
-import { TOPICS, TRAIN_PROBLEMS, WEAPONS } from "../src/games/algo/data/curriculum";
+import { TRAIN_PROBLEMS, WEAPONS } from "../src/games/algo/data/curriculum";
 import { rng, sameOutput } from "../src/games/algo/util";
 
 const hasPython = spawnSync("python", ["--version"]).status === 0;
@@ -81,9 +81,9 @@ describe.skipIf(!hasPython)("older syntax lessons", () => {
     }
   });
   it("python cheatsheet examples", { timeout: 60_000 }, () => {
-    for (const c of PY_CHAPTERS) {
-      c.examples.forEach((e, i) => {
-        const res = runPy(`sheet-${c.id}-${i}`, e.code, e.input);
+    for (const c of SHEET_TOPICS) {
+      c.codes.forEach((e, i) => {
+        const res = runPy(`sheet-${c.id}-${i}`, e.code);
         expect(res.stderr, `${c.id} ${e.title}`).toBe("");
         expect(res.stdout.replace(/\r\n/g, "\n"), `${c.id} ${e.title}`).toBe(e.output);
       });
@@ -143,6 +143,10 @@ describe.skipIf(!hasPython)("chapter concept lessons and practices", () => {
   for (const l of CONCEPT_LESSONS) {
     it(`lesson ${l.id} ${l.title}`, () => {
       l.steps.forEach((s, i) => {
+        if (s.kind === "info" && s.code && s.output !== undefined) {
+          const card = runPy(`lesson-${l.id}-card${i}`, s.code, s.input);
+          expect({ err: card.stderr, text: card.stdout.replace(/\r\n/g, "\n") }, `${l.id} card ${i}`).toEqual({ err: "", text: s.output });
+        }
         if (s.kind !== "choice" || !("verify" in s) || !s.verify) return;
         const res = runPy(`lesson-${l.id}-${i}`, s.code ?? "", s.input);
         expect(res.stderr, `${l.id} step ${i}`).toBe("");
@@ -186,8 +190,8 @@ describe.skipIf(!hasPython)("roadmap", () => {
       expect(sameOutput(runPy(`train-${p.id}-starter`, p.starter, p.examples[0].input).stdout, p.examples[0].output)).toBe(false);
     });
   }
-  it("weapon cards and templates", () => {
-    const codes = [...Object.values(WEAPONS).map((w) => ({ title: w.name, ...w })), ...TOPICS.flatMap((t) => t.lesson?.templates ?? [])];
+  it("weapon cards", () => {
+    const codes = Object.values(WEAPONS).map((w) => ({ title: w.name, ...w }));
     codes.forEach((c, i) => {
       const res = runPy(`roadmap-${i}`, c.code);
       expect(res.stderr, c.title).toBe("");

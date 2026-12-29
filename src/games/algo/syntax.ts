@@ -978,7 +978,7 @@ print(best)`,
 ];
 
 export const CHEATSHEET_ID = "cheatsheet";
-export const CHEATSHEET_TITLE = "(DSA for Python) Cheatsheet";
+export const CHEATSHEET_TITLE = "이해하며 보는 파이썬 Cheatsheet";
 
 export const CHEAT_GROUPS: CheatGroup[] = [
   {

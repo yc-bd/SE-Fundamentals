@@ -33,7 +33,7 @@ export const STUDY_PLANS: readonly StudyPlanOption[] = [
 ];
 
 export const DSA_UNITS: readonly StudyUnit[] = [
-  { unit: "0장 파이썬 문법 · 던전 (5분 번역 · 손코딩 · 보스)", check: "문법 · 보스" },
+  { unit: "0장 파이썬 문법 · 던전 (첫걸음 · 손코딩 · 보스)", check: "문법 · 보스" },
   { unit: "1장 배열 · 해시 & 2장 투 포인터", check: "연습 4문제" },
   { unit: "3장 슬라이딩 윈도우 & 4장 스택", check: "중간 점검" },
   { unit: "5장 이분 탐색 & 6장 힙", check: "보통 테스트" },

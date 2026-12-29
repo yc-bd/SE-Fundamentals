@@ -10,7 +10,6 @@ export interface CodeShape {
   /** 1-based line of the deepest loop body. */
   depthLine: number;
   recursive: boolean;
-  usesFastInput: boolean;
   printInLoop: boolean;
   /** Pattern ids found inside loops, with the first line. */
   hot: Map<string, number>;
@@ -59,7 +58,6 @@ export function analyzeShape(code: string): CodeShape {
   let recursive = false;
   let printInLoop = false;
   const hot = new Map<string, number>();
-  const usesFastInput = /sys\.stdin/.test(code);
 
   lines.forEach((raw, i) => {
     const line = stripLine(raw);
@@ -97,7 +95,7 @@ export function analyzeShape(code: string): CodeShape {
     else if (/:\s*$/.test(text)) stack.push({ indent, heavy: false, loop: false });
   });
 
-  return { depth, depthLine, recursive, usesFastInput, printInLoop, hot };
+  return { depth, depthLine, recursive, printInLoop, hot };
 }
 
 const pow = (scale: number, d: number) => Math.pow(scale, d);
@@ -141,18 +139,11 @@ export function diagnoseSpeed(code: string, reference: string, scale: number): F
       detail: "최적해는 재귀 없이 풀어요. 메모 없는 재귀는 같은 계산을 반복해 지수 시간이 될 수 있고, 깊어지면 RecursionError가 나요. 반복문(표 채우기)이나 스택으로 바꿔 보세요.",
     });
   }
-  if (!mine.usesFastInput && ref.usesFastInput) {
-    out.push({
-      level: "info",
-      title: "input()으로 읽고 있어요",
-      detail: "입력이 많은 문제예요. import sys 후 input = sys.stdin.readline 한 줄만 추가해도 크게 빨라져요.",
-    });
-  }
   if (mine.printInLoop && !ref.printInLoop) {
     out.push({
       level: "info",
       title: "반복문 안에서 print를 부르고 있어요",
-      detail: "출력이 많으면 답을 리스트에 모았다가 print('\\n'.join(map(str, out)))으로 한 번에 출력하세요.",
+      detail: "확인용 print는 많이 부르면 느려져요. 다 확인했으면 지우고 제출하세요.",
     });
   }
   return out;
@@ -177,7 +168,7 @@ const ERROR_ADVICE: Record<string, string[]> = {
   ],
   ValueError: [
     "값을 변환하거나 나누어 담을 수 없어요.",
-    "한 줄에 숫자가 여러 개인데 int(input())을 했다면 map(int, input().split())을 쓰세요.",
+    "int('3 5')나 int('a')처럼 숫자 하나가 아닌 글자를 int로 바꾸지 않았는지 보세요.",
     "'not enough / too many values to unpack'이면 왼쪽 변수 개수와 그 줄의 값 개수가 다른 거예요.",
   ],
   EOFError: ["입력보다 input()을 더 많이 불렀어요. 반복 횟수(N, Q, T)와 읽는 줄 수가 맞는지 확인하세요."],

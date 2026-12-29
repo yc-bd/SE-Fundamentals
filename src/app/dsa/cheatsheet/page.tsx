@@ -4,7 +4,7 @@ import { CHEATSHEET_TITLE } from "@/games/algo/syntax";
 
 export const metadata: Metadata = {
   title: `${CHEATSHEET_TITLE} — 알고리즘-수련`,
-  description: "문제의 단서로 도구 고르기, 조용히 틀리는 파이썬 함정, 해시 · 정렬 · 스택 · 힙, 격자 · 백트래킹 · BFS, 누적 합 · 이분 탐색 · 그리디 · DP를 한 줄씩 실행하며 정리.",
+  description: "외우지 않고 이해하는 코딩테스트 정리. 문제 속 단서로 도구를 고르고, 비유와 손으로 따라가기, 줄마다 설명이 달린 solution 함수로 해시 · 스택 · 이분 탐색 · BFS · DP를 익혀요.",
 };
 
 export default function AlgoCheatsheetPage() {

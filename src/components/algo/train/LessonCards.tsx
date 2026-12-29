@@ -1,18 +1,59 @@
 import Link from "next/link";
-import { WEAPONS, lectureUrl, moreHref, type Lecture, type Lesson, type Topic } from "@/games/algo/data/curriculum";
+import { WEAPONS, isMoreDone, lectureUrl, moreHref, type Lecture, type Lesson, type Topic } from "@/games/algo/data/curriculum";
+import { difficultyOf } from "@/games/algo/difficulty";
+import { getSheetTopic, sheetHref } from "@/games/algo/sheet";
+import type { AlgoProgress } from "@/lib/algoStorage";
+import { Codes, Picture, SelfCheck, TopicWords, Why } from "../sheet/SheetParts";
 import LineByLineCode from "./LineByLineCode";
+import { DIFFICULTY_TONE } from "./bits";
 
-/** Step 1, reading side: the topic squeezed into cards. */
-export default function LessonCards({ topic, solvedMore, solvedLessons = [] }: { topic: Topic; solvedMore: readonly string[]; solvedLessons?: readonly string[] }) {
+/** Step 1, reading side: an everyday picture and code first, the summary after it. */
+export default function LessonCards({ topic, progress, solvedLessons = [] }: { topic: Topic; progress: AlgoProgress; solvedLessons?: readonly string[] }) {
   const { lesson } = topic;
+  const [main, ...others] = (lesson?.sheet ?? []).map((id) => getSheetTopic(id)!);
   return (
     <div className="space-y-6">
       <p className="text-base leading-7 text-stone-200">{topic.summary}</p>
+      {main ? (
+        <>
+          <Block title="그림으로 이해하기">
+            <Picture topic={main} />
+          </Block>
+          <Block title="코드로 이해하기 (한 줄씩)">
+            <Codes topic={main} />
+          </Block>
+          <Block title="왜 그럴까?">
+            <Why items={main.why} />
+          </Block>
+          <Block title="이해했는지 확인하기">
+            <SelfCheck items={main.check} />
+          </Block>
+          <TopicWords topic={main} />
+        </>
+      ) : null}
+      {others.length ? (
+        <Block title="함께 알면 좋은 것">
+          <div className="space-y-2">
+            {others.map((t) => (
+              <details key={t.id} className="rounded-xl border border-stone-800 px-4 py-3">
+                <summary className="cursor-pointer text-sm font-semibold text-stone-100">{t.title}</summary>
+                <div className="mt-4 space-y-5">
+                  <Picture topic={t} />
+                  <Codes topic={t} />
+                  <Link href={sheetHref(t.id)} className="inline-block text-sm text-amber-300 hover:text-amber-200">
+                    Cheatsheet에서 이유와 확인 문제까지 보기 →
+                  </Link>
+                </div>
+              </details>
+            ))}
+          </div>
+        </Block>
+      ) : null}
       {lesson ? <Core lesson={lesson} /> : <p className="rounded-xl border border-dashed border-stone-700 px-4 py-3 text-sm text-stone-400">개념 카드와 대표 문제는 준비 중이에요. 지금은 해설강의와 시각화를 보고, 아래의 몸풀기 퀴즈와 같은 유형 문제로 연습할 수 있어요.</p>}
       <Warmups topic={topic} solvedLessons={solvedLessons} />
       <Lectures items={topic.lectures} />
       {topic.weapons.length ? (
-        <Block title="파이썬 무기 (한 줄씩 보기)">
+        <Block title="이 주제에 쓰는 파이썬 도구 (한 줄씩)">
           <ul className="space-y-4">
             {topic.weapons.map((id) => {
               const w = WEAPONS[id];
@@ -30,20 +71,11 @@ export default function LessonCards({ topic, solvedMore, solvedLessons = [] }: {
         </Block>
       ) : null}
       {lesson ? (
-        <Block title="외워 둘 틀 (한 줄씩 보기)">
-          <div className="space-y-4">
-            {lesson.templates.map((t) => (
-              <LineByLineCode key={t.title} label={t.title} code={t.code} output={t.output} notes={t.notes} defaultOpen />
-            ))}
-          </div>
-        </Block>
-      ) : null}
-      {lesson ? (
         <Block title="자주 하는 실수">
           <Bullets items={lesson.pitfalls} />
         </Block>
       ) : null}
-      <MoreProblems topic={topic} solved={solvedMore} />
+      <MoreProblems topic={topic} progress={progress} />
     </div>
   );
 }
@@ -51,10 +83,10 @@ export default function LessonCards({ topic, solvedMore, solvedLessons = [] }: {
 function Core({ lesson }: { lesson: Lesson }) {
   return (
     <>
-      <Block title="핵심">
+      <Block title="한 번 더 정리하면">
         <Bullets items={lesson.points} />
       </Block>
-      <Block title="이런 조건이면 이 패턴">
+      <Block title="문제에 이런 말이 있으면 떠올려요">
         <dl className="divide-y divide-stone-800 rounded-xl border border-stone-800 text-sm">
           {lesson.triggers.map((t) => (
             <div key={t.sign} className="grid gap-x-3 px-3 py-2 sm:grid-cols-2">
@@ -64,7 +96,8 @@ function Core({ lesson }: { lesson: Lesson }) {
           ))}
         </dl>
       </Block>
-      <Block title="시간 · 공간 복잡도">
+      <Block title="얼마나 걸릴까? (시간 · 공간)">
+        <p className="mb-2 text-sm leading-6 text-stone-400">O(1)은 자료가 많아도 그대로, O(N)은 자료만큼, O(N²)은 자료 × 자료만큼 걸린다는 뜻이에요.</p>
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-stone-500">
             <tr>
@@ -142,17 +175,21 @@ export function Warmups({ topic, solvedLessons }: { topic: Topic; solvedLessons:
 }
 
 /** Same-pattern problems that already live elsewhere on this site. */
-export function MoreProblems({ topic, solved }: { topic: Topic; solved: readonly string[] }) {
+export function MoreProblems({ topic, progress }: { topic: Topic; progress: AlgoProgress }) {
   if (!topic.more.length) return null;
   return (
     <Block title="같은 유형 더 풀기">
       <ul className="space-y-1.5">
         {topic.more.map((m) => {
-          const done = solved.includes(`mock:${m.id}`);
+          const done = isMoreDone(m.id, progress);
+          const level = difficultyOf(m.id);
           return (
             <li key={m.id}>
               <Link href={moreHref(m.id)} className="flex items-center justify-between gap-3 rounded-lg border border-stone-800 px-3 py-2 text-sm text-stone-200 hover:border-amber-500 hover:text-amber-300">
-                {m.title}
+                <span className="min-w-0 flex-1">
+                  <span className={`mr-2 text-xs font-semibold ${DIFFICULTY_TONE[level]}`}>{level}</span>
+                  {m.title}
+                </span>
                 <span className={done ? "text-emerald-400" : "text-stone-600"}>{done ? "✓ 해결" : "→"}</span>
               </Link>
             </li>

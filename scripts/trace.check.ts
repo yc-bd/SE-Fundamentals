@@ -4,14 +4,20 @@
  * same output as a plain run, and every step has a readable explanation.
  * Part of `npm run verify:algo`.
  */
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { execFile, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { CAMP_BOSSES, CAMP_STAGES } from "../src/games/algo/camp";
 import { ALL_LESSONS } from "../src/games/algo/chapters";
-import { PY_CHAPTERS } from "../src/games/algo/cheatsheet";
+import { SHEET_TOPICS } from "../src/games/algo/sheet";
+import { ALL_PRACTICES } from "../src/games/algo/chapters";
+import { TRAIN_PROBLEMS } from "../src/games/algo/data/curriculum";
+import { DRILL_PROBLEMS } from "../src/games/algo/drillProblems";
+import { demoOf, getFn, toCases, toPython } from "../src/games/algo/fn";
+import { MOCK_PROBLEMS } from "../src/games/algo/mockProblems";
 import { PROBLEMS } from "../src/games/algo/levels";
 import { buildQuiz, filledCode, fixedCode, type Step } from "../src/games/algo/quiz";
 import { SYNTAX_QUIZ } from "../src/games/algo/syntaxQuiz";
@@ -85,13 +91,22 @@ for j in json.load(open(sys.argv[2], encoding="utf-8")):
 json.dump(res, open(sys.argv[3], "w", encoding="utf-8"))
 `;
 
-function runAll(name: string, jobs: Job[]): Result[] {
+/** `5 is None` in a shown explanation is evaluated by the driver: Python warns about it, harmlessly. */
+const PY = ["-X", "utf8", "-W", "ignore::SyntaxWarning"];
+
+async function runAll(name: string, jobs: Job[]): Promise<Result[]> {
   const f = (x: string) => join(dir, `${name}-${x}`);
   writeFileSync(f("driver.py"), DRIVER);
   writeFileSync(f("jobs.json"), JSON.stringify(jobs));
-  const res = spawnSync("python", ["-X", "utf8", f("driver.py"), resolve("public/py-tracer.py"), f("jobs.json"), f("out.json")], { encoding: "utf8" });
+  const res = await promisify(execFile)("python", [...PY, f("driver.py"), resolve("public/py-tracer.py"), f("jobs.json"), f("out.json")], { encoding: "utf8" });
   expect(res.stderr).toBe("");
-  return JSON.parse(spawnSync("python", ["-X", "utf8", "-c", "import sys;sys.stdout.write(open(sys.argv[1],encoding='utf-8').read())", f("out.json")], { encoding: "utf8", maxBuffer: 1 << 30 }).stdout);
+  return JSON.parse(readFileSync(f("out.json"), "utf8")) as Result[];
+}
+
+/** The same, shared between four Python processes. */
+async function runSplit(name: string, jobs: Job[]): Promise<Result[]> {
+  const parts = await Promise.all([0, 1, 2, 3].map((k) => runAll(`${name}${k}`, jobs.filter((_, i) => i % 4 === k))));
+  return jobs.map((_, i) => parts[i % 4][Math.floor(i / 4)]);
 }
 
 /** Code behind the buttons on the quiz screens. */
@@ -126,18 +141,18 @@ function check(results: Result[], mayFail: (at: string) => boolean) {
 }
 
 describe.skipIf(!hasPython)("step-by-step tracer", () => {
-  it("level 1 stages and bosses", { timeout: 120_000 }, () => {
+  it("level 1 stages and bosses", { timeout: 120_000 }, async () => {
     const jobs = [...CAMP_STAGES, ...CAMP_BOSSES].flatMap((l) => quizJobs(l.id, l.steps));
     expect(jobs.length).toBeGreaterThan(60);
-    check(runAll("camp", jobs), (at) => at.endsWith("original"));
+    check(await runAll("camp", jobs), (at) => at.endsWith("original"));
   });
-  it("other quizzes", { timeout: 120_000 }, () => {
+  it("other quizzes", { timeout: 120_000 }, async () => {
     const ids = [...ALL_LESSONS.map((l) => l.id), ...Object.keys(SYNTAX_QUIZ), ...PROBLEMS.map((p) => p.id)];
-    check(runAll("quiz", ids.flatMap((id) => quizJobs(id, buildQuiz(id)!))), (at) => at === "0-6 step 3"); // its point is the TypeError
+    check(await runAll("quiz", ids.flatMap((id) => quizJobs(id, buildQuiz(id)!))), (at) => at === "0-6 step 3"); // its point is the TypeError
   });
-  it("several statements on one line are separate steps", () => {
+  it("several statements on one line are separate steps", async () => {
     const code = "a = 5 * 2; second = 2\nst = [2, 0]\nans = [0] * 3\nt = 0\nwhile st: t += st[-1]; ans[st.pop()] = 7\ni = 0\nans[i], i = 9, 2\nif i: x = 1\nelse: x = 3; y = 4\nprint(second, t, ans, x)\n";
-    const [r] = runAll("lines", [{ at: "one line", code, input: "" }]);
+    const [r] = await runAll("lines", [{ at: "one line", code, input: "" }]);
     check([r], () => false);
     const got = r.trace.steps.map((s) => [s.line, s.fact.targets?.map((t) => `${t.sub ?? t.src}=${t.val}`).join() ?? s.fact.op]);
     expect(got.slice(0, 2)).toEqual([[1, "a=10"], [1, "second=2"]]);
@@ -145,7 +160,19 @@ describe.skipIf(!hasPython)("step-by-step tracer", () => {
     expect(got.find(([l]) => l === 7)).toEqual([7, "ans[0]=9,i=2"]);
     expect(got.find(([l]) => l === 9)).toBeUndefined();
   });
-  it("cheatsheet examples", { timeout: 120_000 }, () => {
-    check(runAll("sheet", PY_CHAPTERS.flatMap((c) => c.examples.map((e) => ({ at: `${c.id} ${e.title}`, code: e.code, input: e.input ?? "" })))), () => false);
+  it("answers called with their first example", { timeout: 120_000 }, async () => {
+    const all = [...PROBLEMS, ...TRAIN_PROBLEMS, ...ALL_PRACTICES, ...DRILL_PROBLEMS, ...MOCK_PROBLEMS];
+    const jobs = all.map((p) => {
+      const spec = getFn(p.id);
+      return { at: p.id, code: demoOf(spec, toCases(spec, p.examples[0])[0]), input: "" };
+    });
+    const results = await runSplit("answers", jobs);
+    check(results, () => false);
+    // Python prints the returned value: the same as the expected one, apart from quotes and tuples.
+    const same = (x: string) => x.replace(/['"\s]/g, "").replace(/\(/g, "[").replace(/,?\)/g, "]");
+    all.forEach((p, i) => expect(same(results[i].plain), p.id).toBe(same(toPython(toCases(getFn(p.id), p.examples[0])[0].expected))));
+  });
+  it("cheatsheet examples", { timeout: 120_000 }, async () => {
+    check(await runAll("sheet", SHEET_TOPICS.flatMap((t) => t.codes.map((e) => ({ at: `${t.id} ${e.title}`, code: e.code, input: "" })))), () => false);
   });
 });

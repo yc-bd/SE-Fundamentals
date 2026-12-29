@@ -7,8 +7,8 @@ import { bootRunner } from "@/components/algo/pyRunner";
 import TopStats from "@/components/algo/TopStats";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
 import { bankHref, findBankProblem, isDrill } from "@/games/algo/bank";
-import PracticeLinks from "@/components/algo/PracticeLinks";
 import { DRILL_PROBLEMS } from "@/games/algo/drillProblems";
+import { fnDraftKey } from "@/games/algo/fn";
 import { LEVELS, stepLabel } from "@/games/algo/levels";
 import { findNode, nextNode } from "@/games/algo/path";
 import { MOCK_GROUP_LABEL, MOCK_PROBLEMS } from "@/games/algo/mockProblems";
@@ -37,7 +37,7 @@ export default function MockProblemView({ id }: { id: string }) {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 flex-wrap gap-x-4">
@@ -73,8 +73,8 @@ export default function MockProblemView({ id }: { id: string }) {
           key={id}
           practice={p}
           passed={progress.mockSolved.includes(key)}
-          initialCode={progress.drafts[key] ?? p.starter}
-          onDraft={(code) => saveDraft(key, code)}
+          initialCode={progress.drafts[fnDraftKey(key)]}
+          onDraft={(code) => saveDraft(fnDraftKey(key), code)}
           onPass={() => {
             return recordMockSolve(key, onPath ? XP.drill : 0);
           }}
@@ -93,7 +93,6 @@ export default function MockProblemView({ id }: { id: string }) {
           limitMs={p.timeLimitMs}
         />
       ) : null}
-      <PracticeLinks id={id} />
     </main>
   );
 }

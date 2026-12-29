@@ -1,8 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CAMP_STAGES, getCampBoss, getCampStage } from "./camp";
-import { ALL_LESSONS, getConceptLesson, getPractice } from "./chapters";
-import { getPyChapter, PY_CHAPTERS, PY_CHEAT_ORDER } from "./cheatsheet";
-import { DSA_CHAPTER } from "./dsaPython";
 import { buildTrace, changes, cursors, plain, shared, type RawStep } from "./trace";
 
 const step = (s: Partial<RawStep>): RawStep => ({ line: 1, fact: { op: "other", src: "x" }, frames: [], heap: {}, out: 0, read: 0, ...s });
@@ -81,25 +77,5 @@ describe("explanations", () => {
   it("shows no sum it does not know", () => {
     expect(say({ op: "aug", target: "s", src: "q.pop()", sym: "+", rhs: null, old: "'a'", val: "'ab'" }).text).not.toContain("q.pop()");
     expect(say({ op: "aug", target: "s", src: "d", sym: "+", rhs: "-3", old: "5", val: "2" }).text).toContain("`5 + (-3)`");
-  });
-});
-
-describe("cheatsheet order", () => {
-  it("shows every chapter once and links only to things that exist", () => {
-    expect(PY_CHAPTERS.length).toBe(26);
-    expect(PY_CHAPTERS.every(Boolean)).toBe(true);
-    expect(new Set(PY_CHAPTERS.map((c) => c.id)).size).toBe(PY_CHAPTERS.length);
-    for (const [, learn] of PY_CHEAT_ORDER) for (const id of learn) expect(getCampStage(id) ?? getCampBoss(id) ?? getConceptLesson(id) ?? getPractice(id), id).toBeTruthy();
-    for (const s of getPyChapter("signals").signals!) expect(getPyChapter(s.to), s.to).toBeTruthy();
-  });
-  it("covers every stage of level 1, every concept lesson and every level 0 practice", () => {
-    const linked = new Set(PY_CHEAT_ORDER.flatMap(([, l]) => l));
-    // c3-1 is off the path (path.ts).
-    for (const s of [...CAMP_STAGES, ...ALL_LESSONS.filter((l) => l.id !== "c3-1"), ...DSA_CHAPTER]) expect(linked.has(s.id), s.id).toBe(true);
-  });
-  it("follows the lesson order of level 0", () => {
-    const order = DSA_CHAPTER.map((x) => x.id);
-    const firsts = PY_CHEAT_ORDER.filter(([id, l]) => id !== "complexity" && order.includes(l[0])).map(([, l]) => order.indexOf(l[0]));
-    expect(firsts).toEqual([...firsts].sort((a, b) => a - b));
   });
 });

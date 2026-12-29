@@ -37,16 +37,3 @@ export interface Level {
   difficulty: string;
   goal: string;
 }
-
-export type Verdict = "AC" | "WA" | "TLE" | "RE" | "PENDING";
-
-export interface TestResult {
-  index: number;
-  verdict: Verdict;
-  timeMs?: number;
-  /** Only filled for example tests. */
-  input?: string;
-  expected?: string;
-  actual?: string;
-  error?: string;
-}

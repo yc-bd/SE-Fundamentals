@@ -12,7 +12,8 @@ export interface ProblemLink {
   kind: "원문" | "비슷한 문제";
 }
 
-export type Difficulty = "쉬움" | "보통" | "어려움";
+import type { Difficulty } from "../difficulty";
+export type { Difficulty };
 
 /** A roadmap problem. Text is our own; `original` names the problem it practises. Graded in the browser like every other problem. */
 export interface Problem extends Pick<JudgeProblem, "examples" | "tests" | "solve" | "timeLimitMs" | "starter"> {
@@ -43,7 +44,7 @@ export interface Problem extends Pick<JudgeProblem, "examples" | "tests" | "solv
 /** Which picture explains the topic: one of the interactive ones, or an animation from viz/ by problem id. */
 export type TopicViz = { kind: "pair" } | { kind: "window" } | { kind: "grid" } | { kind: "anim"; id: string };
 
-export type WeaponId = "deque" | "Counter" | "defaultdict" | "heapq" | "bisect" | "readline";
+export type WeaponId = "deque" | "Counter" | "defaultdict" | "heapq" | "bisect";
 
 /** A Python tool card. The example is executed by verify:algo. */
 export interface Weapon {
@@ -56,13 +57,13 @@ export interface Weapon {
 }
 
 export interface Lesson {
+  /** Cheatsheet topics (sheet/) with the picture, the hand trace and the explained code. The first is shown open. */
+  sheet: string[];
   /** Core idea, one short sentence each. */
   points: string[];
   /** "이런 조건이면 이 패턴". */
   triggers: { sign: string; use: string }[];
   costs: { what: string; time: string; space: string }[];
-  /** Skeletons to know by heart. Executed by verify:algo. */
-  templates: { title: string; code: string; output: string; notes?: string[] }[];
   pitfalls: string[];
 }
 
@@ -107,6 +108,6 @@ export interface Topic {
   warmups?: { id: string; title: string }[];
   /** Core problems with the 4 steps. */
   problems: Problem[];
-  /** Same-pattern problems already on this site (drill or mock ids of bank.ts). */
+  /** Same-pattern problems already on this site: practices, drills or mock problems. */
   more: { id: string; title: string }[];
 }

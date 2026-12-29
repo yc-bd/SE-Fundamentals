@@ -14,6 +14,7 @@
  * stdout of the code, and for bug/fill steps the unfixed or differently
  * filled code must NOT give that output (`npm run verify:algo`).
  */
+import { CAMP_INTRO } from "./easy/camp";
 import type { ChoiceQuestion, Step } from "./quiz";
 import { ask, bug, card, fill, match, prints } from "./quizKit";
 
@@ -111,7 +112,7 @@ export const CAMP_WORLDS: CampWorld[] = [
   },
 ];
 
-export const CAMP_STAGES: CampStage[] = [
+const STAGES: CampStage[] = [
   // ───────────────────────── World 1
   {
     id: "w1-1",
@@ -248,29 +249,30 @@ print(nums)`,
   {
     id: "w1-3",
     world: 1,
-    title: "입력에서 틀리지 않기",
-    summary: "입력 모양, 줄바꿈, 문자열",
+    title: "글자로 들어온 숫자",
+    summary: "int로 바꾸기, 시각 계산, return",
     steps: [
       card(
-        "빠른 입력에는 줄바꿈이 붙어 와요",
-        ["입력이 수만 줄이면 input을 sys.stdin.readline으로 바꿔요. 훨씬 빨라요.", "대신 줄 끝의 줄바꿈까지 읽어요. 글자를 다룰 땐 rstrip()으로 떼어 내요. int()와 split()은 알아서 무시해요."],
-        `import sys
-input = sys.stdin.readline
-s = input()
-print(len(s), len(s.rstrip()))`,
-        "4 3\n",
-        "abc\n",
+        "계산하기 전에 숫자로 바꿔요",
+        ["‘10 9 8’ 같은 글자는 split()으로 잘라도 여전히 글자 조각이에요.", "int(글자)로 하나씩 숫자로 바꿔야 더하고 비교할 수 있어요."],
+        `text = "9 10 8"
+parts = text.split()
+nums = [int(p) for p in parts]
+print(parts)
+print(nums, sum(nums))`,
+        "['9', '10', '8']\n[9, 10, 8] 27\n",
       ),
       bug(
-        "점수 중 최고점을 구하는데 10이 아니라 9가 나와요. 고칠 줄은?",
-        `scores = input().split()
-best = max(scores)
-print(best)`,
-        "scores = input().split()",
-        "scores = list(map(int, input().split()))",
+        "‘9 10 8’에서 가장 큰 점수를 구하는데 10이 아니라 9가 나와요. 고칠 줄은?",
+        `def solution(text):
+    scores = text.split()
+    return max(scores)
+
+print(solution("9 10 8"))`,
+        "scores = text.split()",
+        "scores = [int(x) for x in text.split()]",
         "10\n",
-        "split()의 결과는 문자열이에요. 문자열은 앞 글자부터 비교해서 '9'가 '10'보다 커요. 받자마자 int로 바꿔요.",
-        { input: "9 10 8\n" },
+        "split()으로 자른 것은 아직 글자예요. 글자는 앞에서부터 한 자씩 비교해서 '9'가 '10'보다 커요. 자르면서 바로 int로 바꿔요.",
       ),
       prints(
         `s = "a-b-c"
@@ -293,7 +295,7 @@ print(f"{total // 60:▢}:{total % 60:02d}")`,
       ask(
         "프로그래머스처럼 solution(...) 함수를 채우는 문제예요. 답을 print만 하고 return하지 않으면?",
         ["함수가 None을 돌려줘서 오답이다", "print한 값이 채점된다", "마지막 변수의 값이 자동으로 돌아간다", "문법 에러가 난다"],
-        "함수형 문제는 return 값을, 백준 같은 표준 입력형 문제는 print한 글자를 채점해요. 시작 전에 어느 쪽인지 확인해요.",
+        "채점기는 함수가 돌려준(return) 값만 봐요. print는 내가 중간에 확인할 때만 써요.",
       ),
     ],
   },
@@ -1358,9 +1360,9 @@ print(sum(map(int, nums)))`,
         "숫자가 아닌 글자를 공백으로 바꾸고 split하면 수 덩어리만 남아요. 빈 문자열로 바꾸면 123으로 붙어 버려요.",
       ),
       ask(
-        "입력은 readline으로 읽는데도 20만 줄을 출력하는 문제가 시간 초과예요. 가장 먼저 바꿀 것은?",
-        ["답을 리스트에 모아 '\\n'.join으로 한 번에 출력한다", "변수 이름을 짧게 한다", "for를 while로 바꾼다", "int 대신 float를 쓴다"],
-        "print를 20만 번 부르는 것도 비싸요. 입력과 출력은 둘 다 한꺼번에 처리해요.",
+        "답은 맞는데 시간 초과예요. 코드 안을 보니 확인하려고 넣은 print가 10만 번 실행돼요. 무엇을 할까요?",
+        ["print를 지우고 제출한다", "변수 이름을 짧게 한다", "for를 while로 바꾼다", "int 대신 float를 쓴다"],
+        "화면에 글자를 찍는 일은 계산보다 훨씬 느려요. print는 확인할 때만 쓰고, 제출하기 전에 지워요.",
       ),
       bug(
         "가운데 값을 구하는데 TypeError가 나요. 고칠 줄은?",
@@ -1735,6 +1737,9 @@ print([ch for ch in s if ch.isdigit()], s.isalnum())`,
     ],
   },
 ];
+
+/** Every stage starts with an everyday picture. */
+export const CAMP_STAGES: CampStage[] = STAGES.map((s) => ({ ...s, steps: [...CAMP_INTRO[s.id], ...s.steps] }));
 
 export const getCampStage = (id: string) => CAMP_STAGES.find((s) => s.id === id);
 export const getCampBoss = (id: string) => CAMP_BOSSES.find((b) => b.id === id);

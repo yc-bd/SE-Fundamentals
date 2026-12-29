@@ -11,6 +11,8 @@ SSOT: `docs/SPEC.md` (명세), `docs/TASKS.md` (작업 목록). 작업 전 반�
 - 예외는 기기 동기화뿐: `worker/index.ts`(Cloudflare Worker)가 `/api/sync`에서 D1에 기록 스냅샷을 저장·반환만 한다(계정 없음, 동기화 코드의 SHA-256이 키). 병합은 브라우저의 `src/lib/syncMerge.ts`(순수 함수, 테스트 있음). 새 localStorage 필드를 추가하면 `mergeAlgo`/`mergeGomoku` 규칙도 정할 것.
 - SQL 화면은 문제 · 답안 · 레벨 설명을 `src/games/sql/content.ts`로만 읽고 `DialectToggle`을 보여 줄 것. 원문은 MySQL이고 PostgreSQL판은 `postgres.ts` · `postgresSheet.ts`가 만든다. Oracle 내용은 넣지 않는다.
 - 알고리즘-수련 로드맵(`/algo`)의 카테고리 · 문제는 `src/games/algo/data/`에만 추가한다(형식은 `schema.ts`). 화면 코드에 내용을 넣지 말 것.
+- 파이썬 문제는 모두 프로그래머스처럼 `solution()`을 완성한다. 문제 글 · 해설 · 정답 코드는 `src/games/algo/fn/data/`에만 쓰고(형식 `fn/types.ts`), 풀이 화면은 `src/components/algo/solve/`를 쓴다. 문제를 추가하면 `fn/data`(줄별 해설 `fn/data/notes` 포함)와 난이도표 `difficulty.ts`에도 같은 id로 추가할 것(`fn.test.ts`가 확인). 문제 목록은 `byDifficulty`로 쉬움 → 보통 → 어려움 순서로 보여 줄 것.
+- 개념 설명은 초보자 기준으로 쓴다: 비유 → 손으로 따라가기 → 줄마다 설명이 달린 `solution()` 코드. 레슨은 `src/games/algo/easy/`, Cheatsheet와 로드맵 개념 카드는 `src/games/algo/sheet/`에만 쓴다. 암기를 권하는 문구와 stdin 예제는 넣지 말 것.
 - 숫자 지표(수순, 타이머, 점수, 승률)에는 `tabular-nums` 적용.
 - 레벨 · 단계가 있는 학습 페이지(새로 만드는 것 포함)는 `PathUI.tsx`의 `PathUnitSection` + `useUnitFolds`로 만들고, 처음 펼침과 해금은 `src/games/path/units.ts`(`unfoldedAtFirst`, `opensNext`: 앞 유닛에 하나만 남으면 다음이 열림)를 쓴다. 페이지마다 따로 만들지 말 것.
 - 다크/우드 톤 유지 (stone 계열 배경, amber 포인트).

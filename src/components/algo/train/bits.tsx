@@ -9,12 +9,12 @@ const BADGE: Record<Badge, { short: string; tone: string }> = {
   백준: { short: "백준", tone: "border-blue-800 text-blue-300" },
 };
 
-const LEVEL: Record<Difficulty, string> = { 쉬움: "text-emerald-400", 보통: "text-amber-300", 어려움: "text-rose-400" };
+export const DIFFICULTY_TONE: Record<Difficulty, string> = { 쉬움: "text-emerald-400", 보통: "text-amber-300", 어려움: "text-rose-400" };
 
 export function Badges({ problem }: { problem: Pick<Problem, "badges" | "difficulty"> }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[11px]">
-      <span className={`font-semibold ${LEVEL[problem.difficulty]}`}>{problem.difficulty}</span>
+      <span className={`font-semibold ${DIFFICULTY_TONE[problem.difficulty]}`}>{problem.difficulty}</span>
       {problem.badges.map((b) => (
         <span key={b} title={b} className={`rounded border px-1.5 whitespace-nowrap ${BADGE[b].tone}`}>
           {BADGE[b].short}

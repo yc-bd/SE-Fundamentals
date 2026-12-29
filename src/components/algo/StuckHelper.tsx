@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { diagnoseSpeed, explainError } from "@/games/algo/diagnose";
+import { getFn, hintFor, pretty, type FnCase } from "@/games/algo/fn";
 import { GUIDES } from "@/games/algo/guides";
 import { OPTIMAL } from "@/games/algo/optimal";
 import { hashSeed, shuffle } from "@/games/algo/quiz";
@@ -21,15 +22,16 @@ const MODES: { id: StuckMode; label: string; desc: string }[] = [
 
 interface Props {
   problem: Problem;
+  example: FnCase;
   code: string;
   mode: StuckMode | null;
   recommended: StuckMode | null;
   lastError: string | null;
   onMode: (m: StuckMode) => void;
-  onUseInput: (input: string) => void;
+  onUseInput: (args: string[]) => void;
 }
 
-export default function StuckHelper({ problem, code, mode, recommended, lastError, onMode, onUseInput }: Props) {
+export default function StuckHelper({ problem, example, code, mode, recommended, lastError, onMode, onUseInput }: Props) {
   return (
     <div className="space-y-4">
       <div>
@@ -48,7 +50,7 @@ export default function StuckHelper({ problem, code, mode, recommended, lastErro
             }`}
           >
             {recommended === m.id ? (
-              <span className="absolute top-2 right-2 rounded bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">추천</span>
+              <span className="absolute -top-2 right-2 rounded bg-amber-500 px-1.5 text-[10px] font-bold text-stone-950">추천</span>
             ) : null}
             <span className="block text-sm font-medium text-stone-100">{m.label}</span>
             <span className="block text-xs text-stone-500">{m.desc}</span>
@@ -57,7 +59,7 @@ export default function StuckHelper({ problem, code, mode, recommended, lastErro
       </div>
 
       <div className="border-t border-stone-800 pt-4">
-        {mode === "understand" ? <Understand problem={problem} onNext={() => onMode("approach")} /> : null}
+        {mode === "understand" ? <Understand problem={problem} example={example} onNext={() => onMode("approach")} /> : null}
         {mode === "approach" ? <Approach key={problem.id} problem={problem} onNext={() => onMode("implement")} /> : null}
         {mode === "implement" ? <Implement key={problem.id} problem={problem} code={code} /> : null}
         {mode === "wrong" ? <Wrong key={problem.id} problem={problem} code={code} onUseInput={onUseInput} /> : null}
@@ -96,9 +98,8 @@ function NextButton({ children, onClick }: { children: string; onClick: () => vo
   );
 }
 
-function Understand({ problem, onNext }: { problem: Problem; onNext: () => void }) {
+function Understand({ problem, example, onNext }: { problem: Problem; example: FnCase; onNext: () => void }) {
   const g = GUIDES[problem.id];
-  const ex = problem.examples[0];
   return (
     <div className="space-y-4">
       <div>
@@ -106,8 +107,8 @@ function Understand({ problem, onNext }: { problem: Problem; onNext: () => void 
         <p className="rounded-lg bg-stone-950/60 p-3 text-stone-100">{g.restate}</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Box label="예제 입력 1">{ex.input}</Box>
-        <Box label="예제 출력 1">{ex.output}</Box>
+        <Box label="입출력 예 #1 입력">{showArgs(problem, example.args)}</Box>
+        <Box label="return 할 값">{pretty(example.expected)}</Box>
       </div>
       <div>
         <h3 className="mb-1 text-sm font-semibold text-stone-100">예제를 손으로 따라가 보면</h3>
@@ -216,7 +217,7 @@ function Approach({ problem, onNext }: { problem: Problem; onNext: () => void })
 }
 
 function Implement({ problem, code }: { problem: Problem; code: string }) {
-  const lines = problem.solution.code.split("\n");
+  const lines = getFn(problem.id).answer.split("\n");
   const [shown, setShown] = useState(0);
   const nextBlock = () => {
     let i = shown;
@@ -224,7 +225,7 @@ function Implement({ problem, code }: { problem: Problem; code: string }) {
     while (i < lines.length && lines[i].trim() !== "") i++;
     setShown(Math.min(lines.length, Math.max(i, shown + 1)));
   };
-  const findings = diagnoseSpeed(code, problem.solution.code, GUIDES[problem.id].scale);
+  const findings = diagnoseSpeed(code, getFn(problem.id).answer, GUIDES[problem.id].scale);
   return (
     <div className="space-y-3">
       <p className="text-sm text-stone-400">
@@ -315,6 +316,11 @@ function Edges({ problem }: { problem: Problem }) {
   );
 }
 
+const showArgs = (problem: Problem, args: string[]) =>
+  getFn(problem.id)
+    .params.map((p, i) => `${p.name} = ${pretty(args[i])}`)
+    .join("\n");
+
 function useCounterexample(problem: Problem, code: string) {
   const [progress, setProgress] = useState<{ tried: number; total: number } | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -334,11 +340,13 @@ function useCounterexample(problem: Problem, code: string) {
 }
 
 function CounterexampleView({
+  problem,
   search,
   onUseInput,
 }: {
+  problem: Problem;
   search: ReturnType<typeof useCounterexample>;
-  onUseInput: (input: string) => void;
+  onUseInput: (args: string[]) => void;
 }) {
   const { progress, result, running, failed } = search;
   if (running && progress) {
@@ -358,31 +366,33 @@ function CounterexampleView({
       </p>
     );
   }
-  const f = result.found;
+  const { args, expected, out } = result.found;
+  const hint = hintFor(out, expected);
   return (
     <div className="space-y-2 rounded-xl border border-rose-800/60 bg-rose-950/20 p-3">
       <p className="text-sm font-semibold text-rose-200">
         반례를 찾았어요 ({result.tried}번째 입력).{" "}
-        {f.timedOut ? "이 작은 입력에서 끝나지 않아요. 무한 루프를 의심하세요." : f.error ? "이 입력에서 에러가 나요." : "이 입력에서 답이 달라요."}
+        {out.timedOut ? "이 작은 입력에서 끝나지 않아요. 무한 루프를 의심하세요." : out.error ? "이 입력에서 에러가 나요." : "이 입력에서 답이 달라요."}
       </p>
-      <Box label="입력">{f.input}</Box>
+      <Box label="입력값">{showArgs(problem, args)}</Box>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Box label="기대 출력" tone="ok">{f.expected}</Box>
-        <Box label="내 출력">{f.actual || "(출력 없음)"}</Box>
+        <Box label="기댓값" tone="ok">{pretty(expected)}</Box>
+        {out.error ? null : <Box label="내가 return 한 값">{out.value && !out.problem ? pretty(out.value) : "(없음)"}</Box>}
       </div>
-      {f.error ? <Box label="에러" tone="error">{f.error}</Box> : null}
+      {out.error ? <Box label="에러" tone="error">{out.error}</Box> : null}
+      {hint ? <p className="text-sm text-amber-100">💡 {hint}</p> : null}
       <p className="text-sm text-stone-300">이 입력을 손으로 따라가며 내 코드가 어디서 기대와 달라지는지 찾아보세요. 변수 값을 print로 찍어 보는 게 가장 빨라요.</p>
-      <NextButton onClick={() => onUseInput(f.input)}>{"이 입력을 '직접 입력으로 실행' 칸에 넣기 →"}</NextButton>
+      <NextButton onClick={() => onUseInput(args)}>테스트 케이스로 추가하고 실행하기 →</NextButton>
     </div>
   );
 }
 
-function Wrong({ problem, code, onUseInput }: { problem: Problem; code: string; onUseInput: (input: string) => void }) {
+function Wrong({ problem, code, onUseInput }: { problem: Problem; code: string; onUseInput: (args: string[]) => void }) {
   const search = useCounterexample(problem, code);
   return (
     <div className="space-y-4">
       <p className="text-sm">
-        예제는 맞는데 제출하면 틀린다면, 예제에 없는 경우를 놓친 거예요. 작은 입력을 무작위로 많이 만들어 정답 풀이와 내 코드의 출력을 비교해서,
+        예제는 맞는데 제출하면 틀린다면, 예제에 없는 경우를 놓친 거예요. 작은 입력을 무작위로 많이 만들어 정답 풀이와 내 코드의 답을 비교해서,
         <b className="text-stone-100"> 가장 짧은 반례</b>를 찾아 줄게요.
       </p>
       <button
@@ -393,7 +403,7 @@ function Wrong({ problem, code, onUseInput }: { problem: Problem; code: string; 
       >
         {search.running ? "찾는 중…" : search.result ? "다시 찾기" : "반례 찾기"}
       </button>
-      <CounterexampleView search={search} onUseInput={onUseInput} />
+      <CounterexampleView problem={problem} search={search} onUseInput={onUseInput} />
       <Edges problem={problem} />
     </div>
   );
@@ -401,7 +411,7 @@ function Wrong({ problem, code, onUseInput }: { problem: Problem; code: string; 
 
 function Slow({ problem, code }: { problem: Problem; code: string }) {
   const g = GUIDES[problem.id];
-  const findings = diagnoseSpeed(code, problem.solution.code, g.scale);
+  const findings = diagnoseSpeed(code, getFn(problem.id).answer, g.scale);
   const o = OPTIMAL[problem.id];
   return (
     <div className="space-y-4">
@@ -444,7 +454,7 @@ function ErrorView({
   problem: Problem;
   code: string;
   lastError: string | null;
-  onUseInput: (input: string) => void;
+  onUseInput: (args: string[]) => void;
 }) {
   const search = useCounterexample(problem, code);
   const src = code.split("\n");
@@ -466,7 +476,7 @@ function ErrorView({
           </ul>
         </div>
       ) : (
-        <p className="text-sm text-stone-400">최근 실행에서 에러가 없었어요. 예제 실행이나 제출을 한 뒤 다시 보거나, 아래에서 에러가 나는 작은 입력을 찾아보세요.</p>
+        <p className="text-sm text-stone-400">최근 실행에서 에러가 없었어요. 코드 실행이나 제출을 한 뒤 다시 보거나, 아래에서 에러가 나는 작은 입력을 찾아보세요.</p>
       )}
       <div className="space-y-2">
         <p className="text-sm">에러가 나는 가장 작은 입력을 찾으면 원인을 훨씬 빨리 볼 수 있어요.</p>
@@ -478,7 +488,7 @@ function ErrorView({
         >
           {search.running ? "찾는 중…" : "에러 나는 작은 입력 찾기"}
         </button>
-        <CounterexampleView search={search} onUseInput={onUseInput} />
+        <CounterexampleView problem={problem} search={search} onUseInput={onUseInput} />
       </div>
     </div>
   );

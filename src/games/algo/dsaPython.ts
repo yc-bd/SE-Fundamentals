@@ -1,197 +1,28 @@
 /**
  * Level 0: "DSA 파이썬 문법". The Python that coding tests ask for again and
  * again, one tool per lesson: when to reach for it, how to write it, and what
- * to watch out for. Written for people who know variables, if and for.
+ * to watch out for. The first three lessons start from variables, if and for.
  * Traps, mixed problems and bosses come in level 1 (camp.ts).
  *
  * All text is original. Every `output` and every `prints` answer is the real
  * stdout of the code (`npm run verify:algo`).
  */
 import type { ChapterItem, ConceptLesson } from "./chapters";
+import { FIRST_STEPS, ZERO_INTRO, ZERO_NOTES } from "./easy/zero";
 import { ask, bug, card, fill, match, prints } from "./quizKit";
 
-const lesson = (id: string, title: string, summary: string, steps: ConceptLesson["steps"]): ConceptLesson => ({ id, level: 0, title, summary, steps });
+/** An everyday picture first, then the steps, with a note for every line of code. */
+const lesson = (id: string, title: string, summary: string, steps: ConceptLesson["steps"]): ConceptLesson => {
+  const notes = ZERO_NOTES[id]?.replace(/^\n/, "").split("\n--\n");
+  let k = 0;
+  const explained = steps.map((s) => (notes && s.kind === "info" && s.code ? { ...s, notes: notes[k++].split("\n") } : s));
+  return { id, level: 0, title, summary, steps: [...(ZERO_INTRO[id] ?? []), ...explained] };
+};
 
 export const DSA_LESSONS: ConceptLesson[] = [
-  lesson("c0-0a", "다른 언어 → 파이썬 5분 번역", "들여쓰기 · // · elif · and/or/not", [
-    card(
-      "중괄호 대신 콜론(:)과 들여쓰기",
-      [
-        "C · Java · JS에서 쓰던 if · for · 함수를 안다면 파이썬 문법은 5분이면 옮겨 쓸 수 있어요.",
-        "중괄호 { }와 세미콜론 ;이 없어요. 조건 끝에 콜론(:)을 쓰고, 안쪽 줄은 공백 4칸 들여쓰기해요.",
-        "else if는 elif, && · || · !는 영어 그대로 and · or · not, 참·거짓·빈값은 첫 글자 대문자 True · False · None이에요.",
-      ],
-      `x = 12
-if x % 2 == 0 and x > 10:
-    print("큰 짝수")
-elif x > 0:
-    print("양수")
-else:
-    print("0 이하")`,
-      "큰 짝수\n",
-    ),
-    card(
-      "나눗셈(// vs /)과 한 줄 교환",
-      [
-        "파이썬에서 /는 항상 소수(실수)가 나와요. 7 / 2는 3.5예요. 정수 몫이 필요하면 반드시 //를 써요.",
-        "거듭제곱은 **예요(2 ** 10 = 1024). 두 변수 값 바꾸기는 임시 변수 없이 a, b = b, a 한 줄이면 끝나요.",
-      ],
-      `print(7 / 2, 7 // 2, 7 % 2, 2 ** 5)
-a, b = 3, 9
-a, b = b, a
-print(a, b)`,
-      "3.5 3 1 32\n9 3\n",
-    ),
-    match(
-      "다른 언어 표현과 파이썬 표현을 짝지어요.",
-      [
-        ["else if", "elif"],
-        ["&& / || / !", "and / or / not"],
-        ["정수 나눗셈 (몫)", "//"],
-        ["true / false / null", "True / False / None"],
-      ],
-      "파이썬은 기호 대신 영어 단어(elif, and, or, not)를 쓰고, 정수 몫은 //로 구분해요.",
-    ),
-    prints(
-      `a, b = 5, 2
-print(a // b, a ** b)`,
-      ["2 25", "2.5 25", "2 10", "2.5 10"],
-      "5 // 2는 정수 몫 2, 5 ** 2는 5의 제곱 25예요.",
-    ),
-    fill(
-      "x가 1 이상 10 이하인지 파이썬답게 검사해요.",
-      `x = 7
-if 1 <= x ▢ x <= 10:
-    print("OK")`,
-      ["and"],
-      ["&&", "or", "not"],
-      "OK\n",
-      "파이썬은 && 대신 영어 단어 and를 써요. (1 <= x <= 10처럼 이어 쓸 수도 있어요.)",
-    ),
-    ask(
-      "파이썬에서 7 / 2와 7 // 2의 결과는?",
-      ["3.5와 3", "3과 3.5", "둘 다 3", "둘 다 3.5"],
-      "파이썬에서 /는 항상 실수 나눗셈(3.5)이고, 정수 몫을 구할 때는 //를 써요.",
-    ),
-  ]),
-
-  lesson("c0-0b", "파이썬 반복문 · 함수 기본기", "range · enumerate · def · 다중 반환", [
-    card(
-      "for문: range와 값 바로 꺼내기",
-      [
-        "range(n)은 0부터 n-1까지 만들어요. range(1, 5)는 1, 2, 3, 4(끝 값은 포함 안 됨), 거꾸로는 range(4, 0, -1)이에요.",
-        "리스트 원소가 필요할 땐 인덱스 대신 for x in arr: 로 바로 꺼내요. 번호와 값이 둘 다 필요하면 enumerate(arr)을 써요.",
-      ],
-      `print(list(range(1, 5)))
-arr = [10, 20, 30]
-for i, x in enumerate(arr):
-    print(i, x)`,
-      "[1, 2, 3, 4]\n0 10\n1 20\n2 30\n",
-    ),
-    card(
-      "함수는 def, 값 여러 개를 한 번에 return",
-      [
-        "타입을 적지 않고 def 이름(매개변수): 로 함수를 만들어요.",
-        "return a, b처럼 쉼표로 여러 값을 한꺼번에 돌려주고, 받는 쪽에서도 x, y = f(...)로 바로 풀 수 있어요.",
-      ],
-      `def min_max(nums):
-    return min(nums), max(nums)
-
-lo, hi = min_max([7, 2, 9, 4])
-print(lo, hi)`,
-      "2 9\n",
-    ),
-    fill(
-      "리스트에서 0번부터 번호와 값을 함께 꺼내 출력해요.",
-      `a = ["kim", "lee"]
-for i, name in ▢(a):
-    print(i, name)`,
-      ["enumerate"],
-      ["range", "len", "sorted"],
-      "0 kim\n1 lee\n",
-      "enumerate(a)는 (0, 'kim'), (1, 'lee')처럼 번호와 값을 쌍으로 꺼내 줘요.",
-    ),
-    prints(
-      `print(list(range(2, 6)))`,
-      ["[2, 3, 4, 5]", "[2, 3, 4, 5, 6]", "[0, 1, 2, 3, 4, 5]", "[2, 4, 6]"],
-      "range(시작, 끝)은 시작부터 끝-1까지 만들어요. 끝 값 6은 포함되지 않아요.",
-    ),
-    prints(
-      `def add_mul(a, b):
-    return a + b, a * b
-
-s, p = add_mul(3, 4)
-print(s, p)`,
-      ["7 12", "12 7", "(7, 12)", "에러"],
-      "return a + b, a * b는 두 값을 한 번에 돌려주고 s, p로 바로 나눠 받을 수 있어요.",
-    ),
-    ask(
-      "3, 2, 1, 0 순서로 거꾸로 반복하려면?",
-      ["range(3, -1, -1)", "range(3, 0, -1)", "range(0, 3, -1)", "range(3, -1)"],
-      "끝 값은 포함되지 않으므로 0까지 나오게 하려면 끝을 -1로 적고 간격을 -1로 줘요.",
-    ),
-  ]),
-
-  lesson("c0-1", "입력 받고 출력하기", "input · split · map · print", [
-    card(
-      "한 줄에 수가 여러 개면 map",
-      ["언제: 거의 모든 문제의 첫 줄이에요. '첫째 줄에 N과 M'처럼 공백으로 나뉜 수를 받을 때 써요.", "어떻게: input()은 한 줄을 문자열로 줘요. split()이 공백에서 자르고, map(int, …)이 하나씩 숫자로 바꿔요."],
-      `n, m = map(int, input().split())
-a = list(map(int, input().split()))
-print(n + m, a)`,
-      "7 [10, 20, 30]\n",
-      "3 4\n10 20 30\n",
-    ),
-    card(
-      "N줄이면 반복하며 받아요",
-      ["언제: '다음 N줄에 …'라는 말이 나올 때예요. 표나 지도도 한 줄씩 받아요.", "어떻게: [한 줄 받는 코드 for _ in range(n)]이면 줄마다 하나씩 담긴 리스트가 돼요. 아래 지도는 숫자가 붙어 있어서 split 없이 한 글자씩 바꿔요."],
-      `n = int(input())
-words = [input() for _ in range(n)]
-grid = [list(map(int, input())) for _ in range(n)]
-print(words, grid)`,
-      "['hi', 'yo'] [[0, 1, 1], [1, 0, 1]]\n",
-      "2\nhi\nyo\n011\n101\n",
-    ),
-    match(
-      "입력 한 줄과 받는 코드를 짝지어요.",
-      [
-        ["3 5 (두 변수로)", "a, b = map(int, input().split())"],
-        ["1 2 3 4 (숫자 리스트)", "list(map(int, input().split()))"],
-        ["0110 (숫자 네 칸)", "list(map(int, input()))"],
-        ["#..# (글자 네 칸)", "list(input())"],
-      ],
-      "공백이 있으면 split(), 붙어 있으면 바로 나눠요. 숫자로 쓸 거면 map(int, …)을 씌워요.",
-    ),
-    card(
-      "출력은 print의 *와 join",
-      ["언제: 리스트를 대괄호 없이 '1 2 3'처럼 출력하라고 할 때예요.", "어떻게: print(*a)는 값을 공백으로 띄워 출력해요. 문자열 리스트는 구분자.join(리스트)로 한 덩어리로 붙여요. 줄마다 하나씩이면 \"\\n\".join이에요."],
-      `a = [3, 1, 2]
-print(*a)
-print("-".join(["x", "y", "z"]))
-print(f"합은 {sum(a)}, 평균은 {sum(a) / 3:.1f}")`,
-      "3 1 2\nx-y-z\n합은 6, 평균은 2.0\n",
-    ),
-    prints(
-      `a = "3 10".split()
-print(a[0] + a[1])`,
-      ["310", "13", "3 10", "에러"],
-      "split()의 결과는 문자열이라 +가 이어 붙이기예요. 더하려면 map(int, …)으로 먼저 숫자로 바꿔요.",
-    ),
-    fill(
-      "숫자 리스트를 쉼표로 이어 출력해요.",
-      `a = [1, 2, 3]
-print(▢.join(map(▢, a)))`,
-      ['","', "str"],
-      ["int", '" "'],
-      "1,2,3\n",
-      "join은 문자열만 이어 붙일 수 있어요. 숫자는 map(str, a)로 먼저 문자열로 바꿔요.",
-    ),
-    ask(
-      "입력이 10만 줄이에요. input()이 느릴 때 맨 위에 넣는 두 줄은?",
-      ["import sys와 input = sys.stdin.readline", "import fast와 input = fast.input", "import os와 input = os.read", "넣을 것이 없다. input()이 가장 빠르다"],
-      "나머지 코드는 그대로 두고 input만 더 빠른 것으로 바꿔요. 줄 끝의 줄바꿈까지 읽어서, 문자열을 받을 땐 input().rstrip()으로 떼어 내요.",
-    ),
-  ]),
+  lesson("c0-0a", "파이썬 첫걸음: 담기, 계산, 만약에", "변수 · // · % · if", FIRST_STEPS["c0-0a"]),
+  lesson("c0-0b", "하나씩 되풀이하기: for", "리스트 · range · enumerate", FIRST_STEPS["c0-0b"]),
+  lesson("c0-1", "재료 받고 답 돌려주기: solution 함수", "def · 매개변수 · return", FIRST_STEPS["c0-1"]),
 
   lesson("c0-2", "리스트: 담고, 자르고, 채우기", "append · 슬라이싱 · 2차원", [
     card(

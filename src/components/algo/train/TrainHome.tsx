@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isTopicMastered, moreHref, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
+import { MAIN_TOPICS, OPTIONAL_TOPICS, TRAIN_PROBLEMS, getTrainProblem, isMoreDone, isTopicMastered, moreHref, nextTrain, topicBoss, topicHref, topicLearnKey, trainHref, type Difficulty, type Topic } from "@/games/algo/data/curriculum";
+import { countByDifficulty } from "@/games/algo/allProblems";
+import { byDifficulty, difficultyOf, rankOf } from "@/games/algo/difficulty";
 import { XP, dayKey } from "@/games/algo/gamify";
 import { reviewQueue } from "@/games/algo/review";
 import { ZERO_CHAPTER_ID, buildZeroChapter } from "@/games/algo/zeroChapter";
@@ -14,7 +16,7 @@ import { LAYOUT_CLASS, NodeTrail, PathHeader, PathUnitSection, QuestCard, SIDEBA
 import { BadgeCard, RankCard } from "@/components/path/RewardCards";
 import StudyPlanCard from "@/components/path/StudyPlanCard";
 import { MoreProblems } from "./LessonCards";
-import { Badges, dayLabel } from "./bits";
+import { Badges, DIFFICULTY_TONE, dayLabel } from "./bits";
 
 /** /algo: today's re-solves and gamified chapters 0–11. */
 export default function TrainHome() {
@@ -34,6 +36,7 @@ export default function TrainHome() {
       ) : (
         <div className={LAYOUT_CLASS}>
           <div className="space-y-8">
+            <DifficultyCard progress={p} />
             <StudyPlanCard track="dsa" />
             <Today progress={p} />
             <Topics progress={p} />
@@ -113,15 +116,69 @@ function Today({ progress }: { progress: AlgoProgress }) {
   );
 }
 
+/** The whole site as one list from easy to hard, for someone who just wants the next easiest problem. */
+function DifficultyCard({ progress }: { progress: AlgoProgress }) {
+  return (
+    <section aria-labelledby="by-difficulty" className="space-y-3">
+      <div>
+        <h2 id="by-difficulty" className="text-lg font-bold text-stone-100">
+          쉬운 문제부터 풀기
+        </h2>
+        <p className="text-sm leading-6 text-stone-400">모든 문제를 쉬움 → 보통 → 어려움 순서로 모았어요. 어디서 시작할지 모르겠으면 쉬움 맨 위부터 풀어 보세요.</p>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {countByDifficulty(progress).map((d) => (
+          <li key={d.difficulty}>
+            <Link href={`/dsa/problems#${d.difficulty}`} className="flex items-center justify-between gap-2 rounded-xl border border-stone-800 bg-stone-900/60 px-4 py-3 hover:border-amber-500">
+              <span className={`font-semibold ${DIFFICULTY_TONE[d.difficulty]}`}>{d.difficulty}</span>
+              <span className="text-sm text-stone-400 tabular-nums">
+                {d.done} / {d.total}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const PROBLEM_XP: Record<Difficulty, number> = { 쉬움: 15, 보통: 20, 어려움: 30 };
 
-/** Builds Duolingo-style gamified dungeon nodes heavily weighted toward hands-on coding: 개념(1) → 핵심 퀴즈(1) → 손코딩(2) → 실전 코딩 → 👾 보스전. */
+/** 개념(1) → 핵심 퀴즈(1) → 손코딩과 실전 코딩을 쉬움 → 보통 → 어려움 순서로 → 👾 보스전(가장 어려운 대표 문제). */
 function buildTopicNodes(t: Topic, progress: AlgoProgress, isCurrentTopic: boolean): { nodes: UiNode[]; done: number; total: number } {
   const boss = topicBoss(t);
   const mastered = isTopicMastered(t, progress);
   const coreWarmup = (t.warmups ?? []).slice(0, 1);
-  const trailDrills = t.more.slice(0, 2);
-  const raw: { key: string; icon: string; title: string; kind: string; href: string; xp: number; done: boolean; boss?: boolean }[] = [
+  const trailDrills = t.more.filter((m) => !boss || rankOf(m.id) <= rankOf(boss.id)).slice(0, 2);
+  type RawNode = { key: string; icon: string; title: string; kind: string; href: string; xp: number; done: boolean; boss?: boolean };
+  const coding: (RawNode & { id: string })[] = [
+    ...trailDrills.map((m) => ({
+      id: m.id,
+      key: `drill:${t.id}:${m.id}`,
+      icon: "✍️",
+      title: m.title,
+      kind: `손코딩 연습 · ${difficultyOf(m.id)}`,
+      href: moreHref(m.id),
+      xp: XP.practice,
+      done: isMoreDone(m.id, progress),
+    })),
+    ...t.problems.map((p) => {
+      const isBoss = boss?.id === p.id;
+      const note = progress.reviewNotes[p.id];
+      return {
+        id: p.id,
+        key: `train:${p.id}`,
+        icon: isBoss ? "👾" : "⌨️",
+        title: p.title,
+        kind: isBoss ? `챕터 보스전 · ${p.difficulty}` : `실전 코딩 · ${p.difficulty}${note?.due ? ` · 재풀이 ${dayLabel(note.due)}` : ""}`,
+        href: trainHref(p.id),
+        xp: isBoss ? XP.boss : PROBLEM_XP[p.difficulty],
+        done: progress.trainSolved.includes(p.id),
+        boss: isBoss,
+      };
+    }),
+  ];
+  const raw: RawNode[] = [
     {
       key: `topic:${t.id}`,
       icon: "📘",
@@ -140,29 +197,8 @@ function buildTopicNodes(t: Topic, progress: AlgoProgress, isCurrentTopic: boole
       xp: XP.quiz,
       done: progress.lessons.includes(w.id),
     })),
-    ...trailDrills.map((m) => ({
-      key: `drill:${t.id}:${m.id}`,
-      icon: "✍️",
-      title: m.title,
-      kind: "손코딩 연습",
-      href: moreHref(m.id),
-      xp: XP.practice,
-      done: progress.mockSolved.includes(`mock:${m.id}`),
-    })),
-    ...t.problems.map((p) => {
-      const isBoss = boss?.id === p.id;
-      const note = progress.reviewNotes[p.id];
-      return {
-        key: `train:${p.id}`,
-        icon: isBoss ? "👾" : "⌨️",
-        title: p.title,
-        kind: isBoss ? `챕터 보스전 · ${p.difficulty}` : `실전 코딩 · ${p.difficulty}${note?.due ? ` · 재풀이 ${dayLabel(note.due)}` : ""}`,
-        href: trainHref(p.id),
-        xp: isBoss ? XP.boss : PROBLEM_XP[p.difficulty],
-        done: progress.trainSolved.includes(p.id),
-        boss: isBoss,
-      };
-    }),
+    ...byDifficulty(coding.filter((n) => !n.boss)),
+    ...coding.filter((n) => n.boss),
   ];
 
   let markedCurrent = false;
@@ -234,11 +270,11 @@ function Topics({ progress }: { progress: AlgoProgress }) {
             </p>
           ) : (
             <p className="text-center text-xs text-stone-500">
-              📘 개념 → 💡 핵심 퀴즈 → ✍️ 손코딩 연습 → ⌨️ 실전 → 👾 보스전 (자신 있으면 보스부터 바로 도전!)
+              📘 개념 → 💡 핵심 퀴즈 → 쉬운 문제 → 중간 문제 → 어려운 문제 → 👾 보스전 (자신 있으면 보스부터 바로 도전!)
             </p>
           )}
           <NodeTrail nodes={nodes} selection={selection} />
-          <MoreProblems topic={t} solved={progress.mockSolved} />
+          <MoreProblems topic={t} progress={progress} />
         </div>
       </PathUnitSection>
     );
@@ -251,7 +287,7 @@ function Topics({ progress }: { progress: AlgoProgress }) {
         fold={fold(ZERO_CHAPTER_ID)}
         kicker={`0장 · Python Basics${zero.mastered ? " · 👑 정복" : ""}`}
         title="파이썬 문법 · 던전"
-        goal="타 언어 → 파이썬 5분 번역, 코테 필수 문법·손코딩과 4개 구역 던전 보스전을 한 번에 익혀요."
+        goal="프로그래밍이 처음이어도 괜찮아요. 값 담기와 for부터 solution 함수까지 한 걸음씩 배우고 던전 보스에서 확인해요."
         open
         done={zero.done}
         total={zero.total}
@@ -285,8 +321,9 @@ function Topics({ progress }: { progress: AlgoProgress }) {
 }
 
 const LINKS = [
+  { href: "/dsa/problems", title: "난이도순 전체 문제", desc: "쉬움 → 보통 → 어려움" },
   { href: "/dsa/path", title: "전체 던전 지도", desc: "0~11단계 맞춤 수련 · 짧은 퀴즈 · 보스전" },
-  { href: "/dsa/cheatsheet", title: "Cheatsheet", desc: "파이썬 문법과 시간 복잡도 한눈에" },
+  { href: "/dsa/cheatsheet", title: "Cheatsheet", desc: "비유와 한 줄 풀이로 이해하는 정리" },
   { href: "/dsa/drill", title: "단계별 추가 문제", desc: "유형별로 골라 풀기" },
   { href: "/dsa/mock", title: "모의고사 문제", desc: "모의고사에 나오는 문제 복습" },
 ];

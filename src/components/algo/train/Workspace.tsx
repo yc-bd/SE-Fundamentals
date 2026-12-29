@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { getTopic, nextTrain, topicHref, trainHref, type Problem, type Topic } from "@/games/algo/data/curriculum";
+import { getFn, starterOf } from "@/games/algo/fn";
 import { dayKey } from "@/games/algo/gamify";
 import type { SolveResult } from "@/games/algo/review";
 import { completeTopicLearn, saveDraft, saveTrainWork, trainDraftKey, trainWorkOf, type AlgoProgress } from "@/lib/algoStorage";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
-import { Pre } from "../JudgeUI";
+import FnStatement from "../solve/FnStatement";
+import { Solution, StepHints } from "../solve/Guide";
+import { taskOf } from "../solve/useSolve";
 import { Columns, TopicList, type Pane } from "./Columns";
-import LessonCards, { Block, Bullets } from "./LessonCards";
-import LineByLineCode from "./LineByLineCode";
+import LessonCards, { Block } from "./LessonCards";
 import NoteForm from "./NoteForm";
 import SolvePane from "./SolvePane";
 import { pauseTimer, startTimer } from "./TimerBar";
@@ -44,12 +46,14 @@ export function firstStep(p: AlgoProgress, id: string): Step {
 export default function Workspace({ topic, problem, progress, first, onRestart }: { topic: Topic; problem: Problem; progress: AlgoProgress; first: Step; onRestart: () => void }) {
   const id = problem.id;
   const draftKey = trainDraftKey(id);
+  const spec = getFn(id);
+  const starter = starterOf(spec);
   const work = trainWorkOf(progress, id);
   const solved = progress.trainSolved.includes(id);
   const due = isDue(progress, id);
   const [step, setStepOnly] = useState<Step>(first);
   const [pane, setPane] = useState<Pane>("read");
-  const [code, setCode] = useState(progress.drafts[draftKey] ?? problem.starter);
+  const [code, setCode] = useState(progress.drafts[draftKey] ?? starter);
   // Result of this sitting, offered in the note form until it is saved.
   const [suggested, setSuggested] = useState<SolveResult | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
@@ -75,7 +79,7 @@ export default function Workspace({ topic, problem, progress, first, onRestart }
     setStep("note");
   };
   const restart = () => {
-    if (code !== problem.starter && !window.confirm("이 문제의 코드, 의사코드, 힌트 기록을 지우고 처음부터 풀까요? 4줄 정리는 남아요.")) return;
+    if (code !== starter && !window.confirm("이 문제의 코드, 의사코드, 힌트 기록을 지우고 처음부터 풀까요? 4줄 정리는 남아요.")) return;
     window.clearTimeout(saveTimer.current);
     onRestart();
   };
@@ -84,7 +88,7 @@ export default function Workspace({ topic, problem, progress, first, onRestart }
   const reading: Record<Step, () => ReactNode> = {
     learn: () => (
       <div className="space-y-6">
-        <LessonCards topic={topic} solvedMore={progress.mockSolved} solvedLessons={progress.lessons} />
+        <LessonCards topic={topic} progress={progress} solvedLessons={progress.lessons} />
         <NextButton
           onClick={() => {
             completeTopicLearn(topic.id);
@@ -120,6 +124,7 @@ export default function Workspace({ topic, problem, progress, first, onRestart }
         code={code}
         onCode={onCode}
         onSolved={() => {
+          saveDraft(draftKey, code);
           pauseTimer(progress.trainTimer, id);
           setSuggested(work.hints >= 2 ? "stuck" : "solo");
         }}
@@ -190,7 +195,7 @@ export default function Workspace({ topic, problem, progress, first, onRestart }
           {due && (step === "plan" || step === "solve") ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-600 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
               <span>오늘 다시 풀 문제예요. 빈 코드에서 시작해 보세요.</span>
-              {code !== problem.starter || work.hints || work.plan ? (
+              {code !== starter || work.hints || work.plan ? (
                 <button type="button" onClick={restart} className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-stone-950 hover:bg-amber-400">
                   처음부터 다시 풀기
                 </button>
@@ -206,43 +211,20 @@ export default function Workspace({ topic, problem, progress, first, onRestart }
 }
 
 function Statement({ problem, children }: { problem: Problem; children: ReactNode }) {
+  const examples = useMemo(() => taskOf(problem).examples, [problem]);
   return (
-    <div className="space-y-5 text-[15px] leading-7 text-stone-300">
-      <div className="space-y-2">
-        {problem.statement.map((s) => (
-          <p key={s}>{s}</p>
-        ))}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Block title="입력">
-          <Bullets items={problem.input} />
-        </Block>
-        <Block title="출력">
-          <Bullets items={problem.output} />
-        </Block>
-      </div>
-      <Block title="제약">
-        <Bullets items={problem.constraints} />
-      </Block>
-      {problem.examples.map((ex, i) => (
-        <div key={i} className="space-y-1">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Pre label={`예제 입력 ${i + 1}`}>{ex.input.trimEnd()}</Pre>
-            <Pre label={`예제 출력 ${i + 1}`}>{ex.output}</Pre>
-          </div>
-          {ex.note ? <p className="text-sm text-stone-400">{ex.note}</p> : null}
-        </div>
-      ))}
+    <FnStatement spec={getFn(problem.id)} examples={examples}>
       {children}
       <OriginalLinks problem={problem} />
-    </div>
+    </FnStatement>
   );
 }
 
 function Hints({ problem, opened, onOpen, onAnswer }: { problem: Problem; opened: number; onOpen: (n: number) => void; onAnswer: () => void }) {
+  const [steps, setSteps] = useState(1);
   const hints: { label: string; body: ReactNode }[] = [
     { label: "핵심 키워드", body: <p>{problem.trigger}</p> },
-    { label: "의사코드", body: <Pre>{problem.pseudocode}</Pre> },
+    { label: "풀이 순서", body: <StepHints spec={getFn(problem.id)} opened={steps} onOpen={setSteps} /> },
     {
       label: "해설 영상",
       body: (
@@ -336,18 +318,7 @@ function Explanation({ problem, open, onOpen }: { problem: Problem; open: boolea
   }
   return (
     <div className="space-y-6">
-      <Block title="풀이">
-        <Bullets items={problem.explain} />
-      </Block>
-      <Block title="정답 코드 (한 줄씩 해설)">
-        <LineByLineCode code={problem.answer} defaultOpen />
-        <p className="mt-2 text-sm text-stone-400">
-          시간 <span className="font-mono text-amber-300">{problem.complexity.time}</span> · 공간 <span className="font-mono text-amber-300">{problem.complexity.space}</span>
-        </p>
-      </Block>
-      <Block title="자주 하는 실수">
-        <Bullets items={problem.pitfalls} />
-      </Block>
+      <Solution spec={getFn(problem.id)} example={taskOf(problem).examples[0]} complexity={problem.complexity.time} />
       <a href={youtubeUrl(problem.video)} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-amber-300 hover:text-amber-200">
         YouTube에서 해설 영상 찾기 ↗
       </a>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeShape, diagnoseSpeed, explainError } from "./diagnose";
+import { getFn } from "./fn";
 import { GUIDES } from "./guides";
 import { PROBLEMS, getProblem } from "./levels";
 import { rng } from "./util";
@@ -32,23 +33,22 @@ describe("stuck guides", () => {
 describe("diagnose", () => {
   it("flags a per-query sum in the prefix-sum problem", () => {
     const p = getProblem("3-1")!;
-    const naive = `n, q = map(int, input().split())\na = list(map(int, input().split()))\nfor _ in range(q):\n    l, r = map(int, input().split())\n    print(sum(a[l-1:r]))\n`;
-    const titles = diagnoseSpeed(naive, p.solution.code, GUIDES["3-1"].scale).map((f) => f.title);
+    const naive = `def solution(numbers, queries):\n    answer = []\n    for l, r in queries:\n        print(l, r)\n        answer.append(sum(numbers[l-1:r]))\n    return answer\n`;
+    const titles = diagnoseSpeed(naive, getFn(p.id).answer, GUIDES["3-1"].scale).map((f) => f.title);
     expect(titles.some((t) => t.includes("sum"))).toBe(true);
-    expect(titles.some((t) => t.includes("input()"))).toBe(true);
     expect(titles.some((t) => t.includes("print"))).toBe(true);
   });
 
   it("flags a double loop where one loop is enough", () => {
     const p = getProblem("5-2")!;
-    const naive = `n, k = map(int, input().split())\na = list(map(int, input().split()))\nans = 0\nfor i in range(n):\n    for j in range(i + 1, n):\n        if a[i] + a[j] == k:\n            ans += 1\nprint(ans)\n`;
-    const f = diagnoseSpeed(naive, p.solution.code, GUIDES["5-2"].scale);
+    const naive = `def solution(a, k):\n    n = len(a)\n    ans = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            if a[i] + a[j] == k:\n                ans += 1\n    return ans\n`;
+    const f = diagnoseSpeed(naive, getFn(p.id).answer, GUIDES["5-2"].scale);
     expect(f[0].title).toContain("2겹");
     expect(f[0].line).toBe(5);
   });
 
   it("does not flag the optimal solutions themselves or constant loops", () => {
-    for (const p of PROBLEMS) expect(diagnoseSpeed(p.solution.code, p.solution.code, GUIDES[p.id].scale), p.id).toEqual([]);
+    for (const p of PROBLEMS) expect(diagnoseSpeed(getFn(p.id).answer, getFn(p.id).answer, GUIDES[p.id].scale), p.id).toEqual([]);
     expect(analyzeShape("for d in range(4):\n    for x in (1, 2):\n        pass\n").depth).toBe(0);
     expect(analyzeShape("for v, w in adj[u]:\n    pass\n").depth).toBe(0);
   });

@@ -4,6 +4,8 @@
  * anatomy, answer code); syntax quizzes are hand-written (syntaxQuiz.ts).
  */
 import { reasoningQuestions } from "./reasoningQuiz";
+import { CORE } from "./fn/data/core";
+import { notesOf } from "./fn/notes";
 import { GUIDES } from "./guides";
 import { getProblem } from "./levels";
 import { OPTIMAL } from "./optimal";
@@ -18,6 +20,10 @@ export interface InfoCard {
   title: string;
   body: string[];
   code?: string;
+  /** What each line of `code` does, in plain words; empty for blank lines. */
+  notes?: string[];
+  /** 손으로 따라가기: the same idea with small values, one row per step. */
+  hand?: string[];
   /** Input for `code`, when it reads any. */
   input?: string;
   /** Real stdout of `code`; when set, the card shows it with a run button. */
@@ -35,6 +41,8 @@ export interface ChoiceQuestion {
   choices: string[];
   answer: number;
   why: string;
+  /** 도전 문제: comes last in a lesson and costs no heart. */
+  hard?: true;
 }
 
 export interface OrderQuestion {
@@ -44,6 +52,8 @@ export interface OrderQuestion {
   context: string[];
   /** Lines in the correct order. */
   lines: string[];
+  /** What each line does, shown after answering. */
+  notes?: string[];
   why: string;
 }
 
@@ -87,6 +97,9 @@ export interface MatchQuestion {
   pairs: [string, string][];
   why: string;
 }
+
+/** Questions that may be marked 도전. */
+export const isChallenge = (s: Step) => s.kind === "choice" && !!s.hard;
 
 export type Question = ChoiceQuestion | OrderQuestion | BugQuestion | FillQuestion | MatchQuestion;
 export type Step = InfoCard | Question;
@@ -210,7 +223,12 @@ function problemQuiz(id: string): Step[] {
   const p = getProblem(id)!;
   const guide = GUIDES[id];
   const opt = OPTIMAL[id];
-  const steps: Step[] = [{ kind: "info", title: p.concept.title, body: p.concept.body, code: p.concept.code, viz: LESSON_VIZ.has(id) ? undefined : id }];
+  const spec = CORE.find((s) => s.id === id)!;
+  const plain = (s: string) => s.replace(/`/g, "");
+  const steps: Step[] = [
+    { kind: "info", title: "무엇을 구하는 문제일까?", body: [...spec.story.map(plain), `쉽게 말하면: ${plain(spec.easy)}`], hand: spec.examples.map(plain) },
+    { kind: "info", title: p.concept.title, body: p.concept.body, code: p.concept.code, viz: LESSON_VIZ.has(id) ? undefined : id },
+  ];
 
   for (const s of guide.steps) {
     steps.push({ kind: "choice", prompt: s.q, choices: s.choices, answer: s.answer, why: s.why });
@@ -231,28 +249,33 @@ function problemQuiz(id: string): Step[] {
   ).slice(0, opt.naive.complexity === answer ? 3 : 2);
   const complexityChoices = [answer, ...(opt.naive.complexity === answer ? [] : [opt.naive.complexity]), ...others];
   const same = opt.naive.complexity === answer;
-  steps.push({
+  const challenges: Step[] = [];
+  challenges.push({
     kind: "choice",
-    prompt: `단순 풀이는 '${opt.naive.idea}'로 ${opt.naive.complexity}(최대 입력에서 ${opt.naive.ops})예요. ${same ? "더 나은 풀이로 바꾸면 최악의 복잡도는 어떻게 될까요? (줄지 않을 수도 있어요)" : "최적해는 어떤 복잡도까지 줄일 수 있을까요?"}`,
+    prompt: `가장 먼저 떠오르는 방법은 ‘${opt.naive.idea}’예요. 입력이 가장 클 때 ${opt.naive.ops} 일해서 ${opt.naive.complexity}이에요. ${same ? "더 나은 방법으로 바꾸면 가장 나쁜 경우의 시간은 어떻게 될까요? (줄지 않을 수도 있어요)" : "더 똑똑한 방법은 어디까지 빨라질까요?"}`,
+    hard: true,
     choices: complexityChoices,
     answer: 0,
-    why: `최적해: ${opt.best.idea} → ${opt.best.complexity} (${opt.best.ops}). ${opt.why}`,
+    why: `더 똑똑한 방법: ${opt.best.idea} → ${opt.best.complexity} (${opt.best.ops}). ${opt.why}`,
   });
 
   const reasoning = reasoningQuestions[id];
   if (reasoning) {
-    steps.push(reasoning);
+    challenges.push(reasoning);
   }
 
-  const order = orderFromCode(p.solution.code);
+  const order = orderFromCode(spec.answer);
+  const notes = notesOf(spec);
+  const noteOf = new Map(spec.answer.trimEnd().split("\n").map((l, i) => [l.trim(), notes?.[i] ?? ""]));
   steps.push({
     kind: "order",
-    prompt: "최적해의 핵심 부분이에요. 줄을 올바른 순서로 놓으세요.",
+    prompt: "정답 코드의 핵심 부분이에요. 무엇을 먼저 해야 하는지 생각하며 순서대로 놓아 보세요.",
     context: order.context,
     lines: order.lines,
     why: p.solution.explain[0] ?? "",
+    notes: order.lines.map((l) => noteOf.get(l.trim()) ?? ""),
   });
-  return steps;
+  return [...steps, ...challenges];
 }
 
 /** The code of a bug question with the wrong line replaced. */

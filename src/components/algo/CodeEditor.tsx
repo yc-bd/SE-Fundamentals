@@ -59,7 +59,7 @@ export default function CodeEditor({ value, onChange, onRun, onRunAlt, minHeight
       const lineStart = value.lastIndexOf("\n", s - 1) + 1;
       const line = value.slice(lineStart, s);
       let indent = line.match(/^\s*/)![0];
-      if (!highlight && /:\s*(#.*)?$/.test(line)) indent += INDENT;
+      if (INDENT.length === 4 && /:\s*(#.*)?$/.test(line)) indent += INDENT;
       replace(s, t, "\n" + indent, s + 1 + indent.length);
     }
   };

@@ -37,18 +37,6 @@ export interface Anatomy {
   space: string;
 }
 
-const FAST_IO: StructureUse = {
-  name: "빠른 입출력",
-  python: "sys.stdin / str.join",
-  role: "입력·출력이 수만 줄 이상이면 input()과 print()를 줄마다 부르는 비용 자체가 커져요.",
-  methods: [
-    { call: "input = sys.stdin.readline", cost: "줄당 O(줄 길이)", how: "input()과 같은 일을 하지만 프롬프트·인코딩 처리 같은 부가 작업이 없어 훨씬 빨라요." },
-    { call: '"\\n".join(map(str, out))', cost: "O(출력 전체 길이)", how: "답을 리스트에 모았다가 문자열 하나로 이어 붙여 print를 한 번만 불러요." },
-  ],
-};
-
-const READLINE: StructureUse = { ...FAST_IO, role: "입력이 수만 줄이라 줄 단위 빠른 읽기를 써요.", methods: [FAST_IO.methods[0]] };
-
 export const ANATOMY: Record<string, Anatomy> = {
   "1-1": {
     structures: [
@@ -57,16 +45,12 @@ export const ANATOMY: Record<string, Anatomy> = {
         python: "int",
         role: "파이썬 int는 크기 제한이 없어서(임의 정밀도) 10¹⁸도 오버플로 없이 정확히 계산해요.",
         methods: [
-          { call: "input().split()", cost: "O(줄 길이)", how: "한 줄을 읽고 공백 기준으로 잘라 문자열 리스트 ['3', '5']를 만들어요." },
-          { call: "map(int, …)", cost: "O(자릿수)", how: "각 문자열을 정수로 바꿔요. 자릿수가 10 남짓이라 사실상 상수예요." },
           { call: "a + b, a - b, a * b", cost: "O(1)", how: "수의 크기가 정해져 있으니(최대 10자리) 연산 한 번은 상수 시간이에요." },
         ],
       },
     ],
     steps: [
-      { step: "입력 읽기", cost: "O(1)", why: "숫자 두 개, 길이가 정해진 한 줄이에요." },
       { step: "세 가지 계산", cost: "O(1)", why: "연산 3번, 입력 크기와 상관없어요." },
-      { step: "출력", cost: "O(1)", why: "세 줄을 출력해요." },
     ],
     total: "O(1)",
     sum: "모든 단계가 입력 크기와 무관한 상수라 전체도 O(1)이에요.",
@@ -79,19 +63,17 @@ export const ANATOMY: Record<string, Anatomy> = {
         python: "list",
         role: "점수들을 순서대로 담고, 위치(번호)로 접근해야 해서 리스트가 맞아요.",
         methods: [
-          { call: "list(map(int, input().split()))", cost: "O(N)", how: "N개의 문자열을 하나씩 정수로 바꿔 리스트에 담아요." },
           { call: "max(scores)", cost: "O(N)", how: "처음부터 끝까지 한 번 훑으며 가장 큰 값을 기억해요. 정렬돼 있지 않으니 다 봐야 해요." },
           { call: "scores.index(best)", cost: "O(N)", how: "앞에서부터 차례로 비교하다 처음 같은 값을 만나면 그 위치(0부터)를 돌려줘요. 그래서 '가장 앞 번호'가 저절로 나와요." },
         ],
       },
     ],
     steps: [
-      { step: "점수 읽기", cost: "O(N)", why: "N개를 한 번씩 변환해요." },
       { step: "max로 최댓값", cost: "O(N)", why: "리스트를 한 번 훑어요." },
       { step: "index로 위치", cost: "O(N)", why: "최악의 경우 끝까지 훑어요." },
     ],
     total: "O(N)",
-    sum: "O(N) + O(N) + O(N) = O(3N)이고, 빅오에서는 상수 배를 무시하니 O(N)이에요.",
+    sum: "O(N) + O(N) = O(2N)이고, 빅오에서는 상수 배를 무시하니 O(N)이에요.",
     space: "O(N) — 점수 리스트",
   },
   "2-1": {
@@ -101,7 +83,6 @@ export const ANATOMY: Record<string, Anatomy> = {
         python: "str",
         role: "파이썬 문자열은 글자들의 배열이라 인덱스·슬라이싱으로 뒤집기와 비교가 쉬워요.",
         methods: [
-          { call: "input().strip()", cost: "O(L)", how: "양 끝의 공백·줄바꿈을 지운 새 문자열을 만들어요." },
           { call: "s[::-1]", cost: "O(L)", how: "끝에서 앞으로 한 칸씩 읽어 '새' 문자열을 만들어요. 글자 수만큼 복사하니 O(L)이에요." },
           { call: "s == s[::-1]", cost: "O(L)", how: "앞 글자부터 하나씩 비교하다 다르면 바로 멈춰요. 최악(회문)이면 끝까지 비교해요." },
         ],
@@ -149,13 +130,10 @@ export const ANATOMY: Record<string, Anatomy> = {
           { call: "P[r] - P[l - 1]", cost: "O(1)", how: "인덱스 접근 두 번과 뺄셈 한 번이에요. 구간 길이와 상관없어요." },
         ],
       },
-      FAST_IO,
     ],
     steps: [
-      { step: "입력 읽기", cost: "O(N + Q)", why: "수 N개와 질문 Q줄을 읽어요." },
       { step: "누적 합 만들기", cost: "O(N)", why: "칸마다 덧셈 한 번이에요." },
       { step: "질문 Q개 답하기", cost: "O(Q)", why: "질문 하나가 O(1)이니 Q개면 O(Q)예요." },
-      { step: "출력", cost: "O(Q)", why: "답 Q개를 join으로 한 번에 출력해요." },
     ],
     total: "O(N + Q)",
     sum: "모든 단계가 N 또는 Q에 비례해요. 직접 더하는 O(N × Q) = 100억과 달리 약 20만 번이에요.",
@@ -172,12 +150,11 @@ export const ANATOMY: Record<string, Anatomy> = {
           { call: "rows.sort()", cost: "O(N log N)", how: "파이썬의 Timsort예요. 튜플은 첫 원소(−점수)를 비교하고, 같으면 둘째(이름)를 사전 순으로 비교해요." },
         ],
       },
-      FAST_IO,
     ],
     steps: [
       { step: "N줄 읽어 튜플 만들기", cost: "O(N)", why: "줄마다 split·int·append가 상수 시간이에요." },
       { step: "정렬", cost: "O(N log N)", why: "비교 기반 정렬은 약 N × log₂N번 비교해요. 이름이 10글자 이하라 비교 한 번은 상수예요." },
-      { step: "이름 출력", cost: "O(N)", why: "한 번 훑으며 join해요." },
+      { step: "이름 모으기", cost: "O(N)", why: "한 번 훑으며 이름만 꺼내요." },
     ],
     total: "O(N log N)",
     sum: "O(N) + O(N log N) + O(N)에서 가장 큰 항이 전체를 결정해요. N = 10만이면 log₂N ≈ 17이라 약 170만 번이에요.",
@@ -198,7 +175,6 @@ export const ANATOMY: Record<string, Anatomy> = {
           },
         ],
       },
-      FAST_IO,
     ],
     steps: [
       { step: "정렬", cost: "O(N log N)", why: "한 번만 해요." },
@@ -343,7 +319,6 @@ export const ANATOMY: Record<string, Anatomy> = {
           { call: "for s, e in ms: if s >= end", cost: "O(N)", how: "정렬된 순서대로 한 번 훑으며 앞 회의가 끝난 뒤 시작하는 것만 골라요." },
         ],
       },
-      READLINE,
     ],
     steps: [
       { step: "읽기", cost: "O(N)", why: "회의 N개를 튜플로 읽어요." },
@@ -510,15 +485,6 @@ export const ANATOMY: Record<string, Anatomy> = {
           },
         ],
       },
-      {
-        name: "한 번에 읽기",
-        python: "sys.stdin.buffer.read().split()",
-        role: "간선 10만 줄을 한 번에 읽어 토큰 리스트로 만들어요. 줄마다 읽는 것보다 빨라요.",
-        methods: [
-          { call: "sys.stdin.buffer.read().split()", cost: "O(입력 길이)", how: "입력 전체를 바이트로 한 번에 읽고 공백 기준으로 잘라요. 이후 data[idx]로 순서대로 꺼내 int()로 바꿔요." },
-          FAST_IO.methods[1],
-        ],
-      },
     ],
     steps: [
       { step: "그래프 만들기", cost: "O(N + M)", why: "정점마다 빈 리스트, 간선마다 append 한 번이에요." },
@@ -675,7 +641,6 @@ export const ANATOMY: Record<string, Anatomy> = {
           { call: "tails[k] = x", cost: "O(1)", how: "같은 길이인데 끝이 더 작은 수열로 바꿔요. 바꿔도 정렬 상태가 유지돼요." },
         ],
       },
-      READLINE,
     ],
     steps: [
       { step: "수 하나 처리", cost: "O(log N)", why: "이분 탐색 한 번 + 덮어쓰기 또는 추가예요." },

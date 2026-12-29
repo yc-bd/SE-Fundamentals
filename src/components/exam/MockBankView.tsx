@@ -5,6 +5,8 @@ import { useSyncExternalStore } from "react";
 import TopStats from "@/components/algo/TopStats";
 import DialectToggle from "@/components/sql/DialectToggle";
 import FavoriteButton from "@/components/favorites/FavoriteButton";
+import { DIFFICULTY_TONE } from "@/components/algo/train/bits";
+import { byDifficulty, difficultyOf } from "@/games/algo/difficulty";
 import { drillsOfLevel, EXAM_MOCK_POOL } from "@/games/algo/bank";
 import { LEVELS, stepLabel, stepOf } from "@/games/algo/levels";
 import { MOCK_GROUP_LABEL, type MockGroup } from "@/games/algo/mockProblems";
@@ -52,13 +54,13 @@ export default function MockBankView({ track }: { track: Track }) {
     track === "algo"
       ? (Object.keys(MOCK_GROUP_LABEL) as MockGroup[]).map((g) => ({
           label: MOCK_GROUP_LABEL[g],
-          rows: EXAM_MOCK_POOL.filter((p) => p.group === g).map((p) => ({ id: p.id, title: p.title, sub: `${p.kind} · ${p.tier}` })),
+          rows: byDifficulty(EXAM_MOCK_POOL.filter((p) => p.group === g)).map((p) => ({ id: p.id, title: p.title, sub: `${p.kind} · ${p.tier}` })),
         }))
       : track === "drill"
         ? [...LEVELS].sort((a, b) => (stepOf(a.level) ?? 99) - (stepOf(b.level) ?? 99)).map((l) => ({
             label: `${stepLabel(l.level)} · ${l.name} (${l.difficulty})`,
             anchor: `lv-${l.level}`,
-            rows: drillsOfLevel(l.level).map((p) => ({ id: p.id, title: p.title, sub: `${p.kind} · ${p.tier}` })),
+            rows: byDifficulty(drillsOfLevel(l.level)).map((p) => ({ id: p.id, title: p.title, sub: `${p.kind} · ${p.tier}` })),
           }))
         : (Object.keys(SQL_MOCK_GROUP_LABEL) as SqlMockGroup[]).map((g) => ({
             label: SQL_MOCK_GROUP_LABEL[g],
@@ -105,6 +107,7 @@ export default function MockBankView({ track }: { track: Track }) {
                 <li key={r.id} className="flex items-center gap-2 rounded-lg border border-stone-800 bg-stone-900/60 px-3 py-2">
                   <Link href={`${base}/${page}/${r.id}`} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 hover:text-amber-300">
                     <span className="w-10 shrink-0 text-xs tabular-nums text-amber-500">{r.id}</span>
+                    {track === "sql" ? null : <span className={`text-xs font-semibold ${DIFFICULTY_TONE[difficultyOf(r.id)]}`}>{difficultyOf(r.id)}</span>}
                     <span className="text-sm text-stone-100">{r.title}</span>
                     <span className="text-xs text-stone-500">{r.sub}</span>
                   </Link>

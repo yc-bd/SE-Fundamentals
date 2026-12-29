@@ -299,7 +299,7 @@ const quadTree: Problem = {
       "쿼드트리: 영역이 한 색이면 그 색 하나로 끝. 섞여 있으면 네 조각(왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래)으로 나눠 각각 같은 방법으로 처리하고 괄호로 묶어요.",
       "크기가 매번 반이 되니 깊이는 log N, 각 깊이에서 전체 칸을 한 번씩 보니 O(N² log N)이에요.",
     ],
-    code: `def go(r, c, size):\n    if 영역이 한 색: 그 색 출력; return\n    h = size // 2\n    '(' 출력\n    go(r, c, h); go(r, c + h, h); go(r + h, c, h); go(r + h, c + h, h)\n    ')' 출력`,
+    code: `def go(r, c, size):\n    if 영역이 한 색: 답에 그 색 붙이기; return\n    h = size // 2\n    답에 '(' 붙이기\n    go(r, c, h); go(r, c + h, h); go(r + h, c, h); go(r + h, c + h, h)\n    답에 ')' 붙이기`,
   },
   statement: [
     "N×N 흑백 이미지가 0과 1로 주어져요(N은 2의 거듭제곱). 영역 전체가 0이면 '0', 전체가 1이면 '1'로 압축해요.",
@@ -404,7 +404,7 @@ const classrooms: Problem = {
       "그 방이 이 강의 시작 전에 비면 이어서 쓰고, 아니면 다른 방은 더 늦게 비니까 새 방을 열어야 해요.",
       "가장 빨리 비는 시각을 매번 O(log N)에 꺼내려고 끝나는 시각들을 최소 힙에 넣어요. 힙에 남은 개수가 필요한 강의실 수예요.",
     ],
-    code: `lec.sort()                     # 시작 시각 순\nfor s, t in lec:\n    if rooms and rooms[0] <= s:  # 가장 빨리 비는 방\n        heapq.heapreplace(rooms, t)\n    else:\n        heapq.heappush(rooms, t)\nprint(len(rooms))`,
+    code: `lec.sort()                     # 시작 시각 순\nfor s, t in lec:\n    if rooms and rooms[0] <= s:  # 가장 빨리 비는 방\n        heapq.heapreplace(rooms, t)\n    else:\n        heapq.heappush(rooms, t)\nlen(rooms)                     # 필요한 강의실 수`,
   },
   statement: [
     "강의 N개의 시작 시각 S와 끝나는 시각 T가 주어져요. 모든 강의를 겹치지 않게 진행하려면 강의실이 최소 몇 개 필요한지 출력하세요.",

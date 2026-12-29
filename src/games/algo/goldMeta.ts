@@ -14,13 +14,6 @@ const body = (head: string, rows: string[]) => `${head}\n${rows.join("\n")}${row
 const cells = (r: Rng, R: number, C: number, p: number, yes: string, no: string) =>
   Array.from({ length: R }, () => Array.from({ length: C }, () => (r.next() < p ? yes : no)).join(""));
 
-const READLINE: StructureUse = {
-  name: "빠른 입력",
-  python: "sys.stdin.readline",
-  role: "입력이 수만 줄 이상이라 줄 단위 빠른 읽기를 써요.",
-  methods: [{ call: "input = sys.stdin.readline", cost: "줄당 O(줄 길이)", how: "input()과 같은 일을 하지만 부가 처리가 없어 훨씬 빨라요." }],
-};
-
 const DEQUE_BFS = (what: string): StructureUse => ({
   name: "큐 (BFS)",
   python: "collections.deque",
@@ -192,7 +185,7 @@ export const GOLD_GUIDES: Record<string, Guide> = {
   },
   "10-4": {
     restate: "한 방향 버스 노선들로 모든 도시 쌍의 최소 비용을 표로 구해요. 갈 수 없으면 0.",
-    trace: ["d를 직행 비용(여러 노선이면 최소)으로 채움, 자기 자신은 0", "k = 1..N마다 d[i][j] = min(d[i][j], d[i][k] + d[k][j])", "∞는 0으로 바꿔 출력"],
+    trace: ["d를 직행 비용(여러 노선이면 최소)으로 채움, 자기 자신은 0", "k = 1..N마다 d[i][j] = min(d[i][j], d[i][k] + d[k][j])", "∞는 0으로 바꿔 return"],
     steps: [
       { q: "세 반복문 중 맨 바깥은?", choices: ["거쳐 가는 도시 k", "출발 i", "도착 j"], answer: 0, why: "k단계가 끝나야 '1~k번만 거치는 최단 거리'가 완성돼요. 순서를 바꾸면 틀려요." },
       { q: "같은 (a, b) 노선이 여러 번 나오면?", choices: ["가장 싼 비용만 남긴다", "마지막 것으로 덮어쓴다", "더한다"], answer: 0, why: "다른 노선이 따로 있는 거라 더 싼 걸 타면 돼요." },
@@ -235,7 +228,7 @@ export const GOLD_OPTIMAL: Record<string, Optimal> = {
   "6-3": {
     naive: { idea: "크기마다 모든 칸을 새로 검사하며 쪼개기 (문자 하나씩 비교)", complexity: "O(N² log N)", ops: "약 2.5만 번 (N = 64)" },
     best: { idea: "같은 분할 정복이지만 행 단위 문자열 비교로 한 색 검사", complexity: "O(N² log N)", ops: "약 2.5만 번, 비교가 C 속도" },
-    why: "출력 자체가 쪼개진 구조를 따라가니 분할 정복이 표준 풀이예요. N이 작아 어느 쪽이든 빨라요.",
+    why: "답 자체가 쪼개진 구조를 따라가니 분할 정복이 표준 풀이예요. N이 작아 어느 쪽이든 빨라요.",
   },
   "7-3": {
     naive: { idea: "강의마다 열려 있는 모든 방을 훑어 빈 방 찾기", complexity: "O(N × 방 수) = 최악 O(N²)", ops: "최악 약 400억 번" },
@@ -274,7 +267,6 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
     structures: [
       { name: "방향 표", python: "list (dr, dc)", role: "방향 번호를 (행 변화, 열 변화)로 바꿔 네 방향을 한 줄로 처리해요.", methods: [{ call: "d = (d + 1) % 4", cost: "O(1)", how: "오른쪽 회전. 4가 되면 0으로 돌아가요." }, { call: "r + dr[d] * s", cost: "O(1)", how: "s = 1이면 앞으로, −1이면 뒤로 한 칸이에요." }] },
       { name: "머문 칸 집합", python: "set[tuple]", role: "같은 칸을 여러 번 지나도 한 번만 세요.", methods: [{ call: "seen.add((r, c))", cost: "O(1)", how: "튜플은 해시가 되어 집합에 넣을 수 있어요." }, { call: "len(seen)", cost: "O(1)", how: "집합 크기는 저장돼 있어요." }] },
-      READLINE,
     ],
     steps: [
       { step: "격자 읽기", cost: "O(N × M)", why: "N줄을 읽어요." },
@@ -287,8 +279,6 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
   "3-3": {
     structures: [
       { name: "2차원 누적 합 표", python: "list[list[int]] (N+1)×(N+1)", role: "직사각형 합을 O(1)에 꺼내려고 미리 더해 둔 표예요. 0번 행·열이 경계 검사를 없애요.", methods: [{ call: "P[i][j] = P[i - 1][j] + s", cost: "O(1)", how: "s는 이번 행의 왼쪽부터 j열까지 합이에요. 위 직사각형에 이번 행 조각을 더해요." }, { call: "P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1]", cost: "O(1)", how: "표에서 네 칸만 읽는 포함-배제예요." }] },
-      READLINE,
-      { name: "출력 모으기", python: "list + str.join", role: "답 10만 줄을 한 번에 출력해요.", methods: [{ call: '"\\n".join(map(str, out))', cost: "O(M)", how: "print를 10만 번 부르지 않아요." }] },
     ],
     steps: [
       { step: "표 채우기", cost: "O(N²)", why: "칸마다 한 번 더해요." },
@@ -301,12 +291,10 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
   "5-3": {
     structures: [
       { name: "단조 스택", python: "list (append / pop)", role: "아직 오큰수를 못 찾은 위치를 쌓아요. 위로 갈수록 값이 작아요.", methods: [{ call: "stack.pop()", cost: "O(1)", how: "맨 위 위치를 꺼내 그 답을 x로 적어요." }, { call: "stack.append(i)", cost: "O(1)", how: "x의 위치를 넣고 다음 수를 기다려요." }, { call: "a[stack[-1]] < x", cost: "O(1)", how: "맨 위만 보면 돼요. 그 아래는 더 크니까요." }] },
-      READLINE,
     ],
     steps: [
       { step: "넣기", cost: "O(N)", why: "위치마다 한 번 넣어요." },
       { step: "꺼내기 (while 전체)", cost: "O(N)", why: "넣은 것보다 많이 꺼낼 수 없어요." },
-      { step: "출력", cost: "O(N)", why: "join으로 한 번에 출력해요." },
     ],
     total: "O(N)",
     sum: "while이 for 안에 있어도 꺼내는 총 횟수가 N 이하라 O(N)이에요(분할 상환).",
@@ -329,7 +317,6 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
     structures: [
       { name: "최소 힙", python: "heapq (list)", role: "강의실마다 끝나는 시각을 넣어 '가장 빨리 비는 방'을 O(1)에 봐요.", methods: [{ call: "rooms[0]", cost: "O(1)", how: "힙의 맨 앞이 최솟값이에요." }, { call: "heapq.heapreplace(rooms, t)", cost: "O(log N)", how: "꺼내기와 넣기를 한 번에 해서 방을 재사용해요." }, { call: "heapq.heappush(rooms, t)", cost: "O(log N)", how: "새 방을 열어요." }] },
       { name: "정렬", python: "sorted(list[tuple])", role: "강의를 시작 시각 순으로 봐요.", methods: [{ call: "sorted(...)", cost: "O(N log N)", how: "튜플은 첫 값(시작)부터 비교돼요." }] },
-      READLINE,
     ],
     steps: [
       { step: "정렬", cost: "O(N log N)", why: "강의 20만 개 정렬이에요." },
@@ -381,7 +368,6 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
     structures: [
       { name: "값 순서 정렬", python: "sorted(list[tuple], reverse=True)", role: "더 큰 칸의 답이 먼저 계산되도록 DP 순서를 정해요.", methods: [{ call: "sorted(((g[i][j], i, j) …), reverse=True)", cost: "O(N² log N)", how: "칸 9만 개를 대나무 양 내림차순으로 줄 세워요." }] },
       { name: "DP 표", python: "list[list[int]]", role: "dp[r][c] = (r, c)에서 출발하면 머물 수 있는 최대 칸 수예요.", methods: [{ call: "max(best, dp[nr][nc] + 1)", cost: "O(1)", how: "더 큰 이웃의 답에 1을 더해요." }, { call: "max(map(max, dp))", cost: "O(N²)", how: "모든 칸이 시작 후보라 전체 최댓값이 답이에요." }] },
-      READLINE,
     ],
     steps: [
       { step: "정렬", cost: "O(N² log N)", why: "칸 N²개 정렬이에요." },
@@ -394,12 +380,10 @@ export const GOLD_ANATOMY: Record<string, Anatomy> = {
   "10-4": {
     structures: [
       { name: "거리 표", python: "list[list[float]] N×N", role: "모든 쌍의 현재 최단 거리예요. 길이 없으면 float('inf').", methods: [{ call: "d[a-1][b-1] = min(d[a-1][b-1], c)", cost: "O(1)", how: "중복 노선 중 가장 싼 것만 남겨요." }, { call: "dik + dk[j] < di[j]", cost: "O(1)", how: "k를 거쳐 가는 게 더 싸면 바꿔요. 행을 변수로 빼 두면 인덱싱이 줄어요." }] },
-      READLINE,
     ],
     steps: [
       { step: "노선 읽기", cost: "O(M)", why: "10만 줄이에요." },
       { step: "삼중 반복", cost: "O(N³)", why: "k, i, j 각각 N번이에요." },
-      { step: "출력", cost: "O(N²)", why: "표를 한 번 출력해요." },
     ],
     total: "O(N³ + M)",
     sum: "N³ = 100만이 가장 커요.",

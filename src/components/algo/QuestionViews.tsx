@@ -1,9 +1,11 @@
 "use client";
 
 /** The question screens of a quiz: cards, choices, line ordering, bug hunts, blanks and matching. */
-import { BLANK, filledCode, fixedCode, type BugQuestion, type ChoiceQuestion, type FillQuestion, type InfoCard, type MatchQuestion, type OrderQuestion } from "@/games/algo/quiz";
+import { BLANK, filledCode, fixedCode, type BugQuestion, type ChoiceQuestion, type FillQuestion, type InfoCard, type MatchQuestion, type OrderQuestion, type Step } from "@/games/algo/quiz";
+import { helpWords } from "@/games/algo/easy/help";
 import { getViz } from "@/games/algo/viz";
 import { Visualizer } from "./Visualizer";
+import LineByLineCode from "./train/LineByLineCode";
 import { TraceButton } from "./TraceDialog";
 
 function CodeBlock({ code, dim = false }: { code: string; dim?: boolean }) {
@@ -40,6 +42,70 @@ function OutputBlock({ label, output }: { label: string; output: string }) {
   );
 }
 
+/** The same idea worked out by hand, one row per step. */
+export function HandBlock({ rows }: { rows: readonly string[] }) {
+  return (
+    <div className="rounded-xl border border-sky-900/50 bg-sky-950/20 p-3">
+      <p className="mb-1.5 text-xs font-semibold text-sky-300">✋ 손으로 따라가 보기</p>
+      <div className="overflow-x-auto">
+        {rows.map((r, i) => (
+          <p key={i} className="font-mono text-[13px] leading-6 whitespace-pre-wrap text-stone-200 tabular-nums">
+            {r}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 앞의 설명 다시 보기: the cards already seen, so a question never has to be answered from memory. */
+export function ReviewCards({ steps, before }: { steps: readonly Step[]; before: number }) {
+  if (steps[before]?.kind === "info") return null;
+  const cards = steps.slice(0, before).filter((s) => s.kind === "info");
+  if (!cards.length) return null;
+  return (
+    <details className="mt-5 rounded-xl border border-stone-800 bg-stone-950/40 px-3 py-2.5">
+      <summary className="cursor-pointer text-sm font-semibold text-amber-300">
+        막히면 앞의 설명 다시 보기 <span className="font-normal text-stone-500">(외우지 않아도 돼요)</span>
+      </summary>
+      <div className="mt-3 space-y-5">
+        {cards.map((c) => (
+          <section key={c.title} className="space-y-2 text-sm leading-6 text-stone-300">
+            <h2 className="font-semibold text-stone-100">{c.title}</h2>
+            {c.body.map((b, i) => (
+              <p key={i}>{b}</p>
+            ))}
+            {c.hand ? <HandBlock rows={c.hand} /> : null}
+            {c.code ? <CodeBlock code={c.code} /> : null}
+          </section>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** 처음 보는 말 풀이: only the words that are on this screen, folded. */
+export const WordHelp = ({ step }: { step: Step }) => <Words words={helpWords(step)} />;
+
+export function Words({ words }: { words: readonly { word: string; means: string }[] }) {
+  if (!words.length) return null;
+  return (
+    <details className="group mt-5 rounded-xl border border-stone-800 bg-stone-950/40 px-3 py-2.5">
+      <summary className="cursor-pointer text-sm font-semibold text-amber-300">
+        처음 보는 말이 있나요? <span className="font-normal text-stone-500 tabular-nums">({words.length}개 풀이)</span>
+      </summary>
+      <dl className="mt-3 space-y-2.5 text-sm leading-6">
+        {words.map((w) => (
+          <div key={w.word}>
+            <dt className="font-semibold text-amber-200">{w.word}</dt>
+            <dd className="text-stone-300">{w.means}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 function Kicker({ children }: { children: string }) {
   return <p className="text-sm font-semibold text-amber-400">{children}</p>;
 }
@@ -47,16 +113,23 @@ function Kicker({ children }: { children: string }) {
 export function InfoView({ step }: { step: InfoCard }) {
   return (
     <div className="space-y-4">
-      <Kicker>새 개념</Kicker>
+      <Kicker>{step.code ? "코드로 보기" : "이해하기"}</Kicker>
       <h1 className="text-2xl font-bold text-stone-100">{step.title}</h1>
       <div className="space-y-2 text-[15px] leading-7 text-stone-300">
         {step.body.map((b, i) => (
           <p key={i}>{b}</p>
         ))}
       </div>
-      {step.code ? <CodeBlock code={step.code} /> : null}
+      {step.hand ? <HandBlock rows={step.hand} /> : null}
+      {step.code && step.output !== undefined ? (
+        <div className="space-y-3">
+          <LineByLineCode code={step.code} notes={step.notes} output={step.output} label="노란 글이 그 줄이 하는 일이에요" />
+          <TraceButton key={step.code} code={step.code} input={step.input ?? ""} label="👣 한 줄씩 실행해 보기" />
+        </div>
+      ) : step.code ? (
+        <CodeBlock code={step.code} />
+      ) : null}
       {step.input ? <InputBlock input={step.input} /> : null}
-      {step.output !== undefined ? <OutputBlock label="실행 결과" output={step.output} /> : null}
       {step.viz && getViz(step.viz) ? <Visualizer key={step.viz} anim={getViz(step.viz)!} /> : null}
     </div>
   );
@@ -77,14 +150,15 @@ export function ChoiceView({
 }) {
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold leading-8 text-stone-100">{step.prompt}</h1>
+      {step.hard ? <p className="inline-block rounded-lg border border-violet-800 bg-violet-950/40 px-2.5 py-1 text-xs font-semibold text-violet-200">도전 문제 · 틀려도 하트가 줄지 않아요</p> : null}
+      <h1 className="text-xl font-bold leading-8 text-stone-100">{step.prompt.replace(/^출력은\?/, "실행하면 화면에 무엇이 나올까요?")}</h1>
       {step.code ? (
         <div className="space-y-2">
           <CodeBlock code={step.code} />
           {step.input ? (
             <InputBlock input={step.input} />
           ) : (
-            <p className="text-xs text-stone-500">입력 없음 · 필요한 값이 모두 코드 안에 있어요. 위에서부터 한 줄씩 따라가 보세요.</p>
+            <p className="text-xs text-stone-500">종이에 변수 이름을 적고, 위에서부터 한 줄씩 값을 바꿔 적어 보세요.</p>
           )}
           {reveal ? <TraceButton key={step.prompt + step.code} code={step.code} input={step.input ?? ""} label="👣 직접 실행해서 확인" /> : null}
         </div>

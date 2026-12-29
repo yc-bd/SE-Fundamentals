@@ -65,11 +65,11 @@ const body = (head: string, rows: string[]) => `${head}\n${rows.join("\n")}${row
 
 export const GUIDES: Record<string, Guide> = {
   "1-1": {
-    restate: "두 정수를 읽어서 더한 값, 뺀 값, 곱한 값을 한 줄에 하나씩 출력하면 돼요.",
-    trace: ["입력 '3 5' → a = 3, b = 5", "3 + 5 = 8, 3 − 5 = −2, 3 × 5 = 15", "8, −2, 15를 세 줄로 출력"],
+    restate: "두 정수를 더한 값, 뺀 값, 곱한 값을 순서대로 리스트에 담아 return 하면 돼요.",
+    trace: ["a = 3, b = 5를 받아요", "3 + 5 = 8, 3 − 5 = −2, 3 × 5 = 15", "[8, −2, 15]를 return"],
     steps: [
       {
-        q: "입력이 '3 -5'라면 A − B를 출력한 줄은? (예제에 음수가 없어도 경계를 먼저 생각해요)",
+        q: "a = 3, b = −5라면 a − b는? (예제에 음수가 없어도 경계를 먼저 생각해요)",
         choices: ["-2", "8", "3--5"],
         answer: 1,
         why: "3 − (−5) = 8이에요. 예제만 보고 '양수만 온다'고 가정하면 B − A로 써도 예제가 우연히 맞을 수 있어요. 순서와 부호가 바뀌는 입력으로 직접 확인해요.",
@@ -81,10 +81,10 @@ export const GUIDES: Record<string, Guide> = {
         why: "파이썬 정수는 크기 제한이 없어요. float로 바꾸면 오히려 큰 수에서 정확도가 깨져요.",
       },
       {
-        q: "예제와 숫자는 같은데 '틀렸습니다'가 나왔어요. 출력 형식이 '한 줄에 하나씩'일 때 틀린 코드는?",
-        choices: ["print(a + b, a - b, a * b, sep='\\n')", "print(a + b, a - b, a * b)", "print('\\n'.join(map(str, (a + b, a - b, a * b))))"],
+        q: "화면에는 답이 보이는데 채점은 '실패'예요. 다음 중 채점기가 답을 받지 못하는 코드는?",
+        choices: ["return [a + b, a - b, a * b]", "print([a + b, a - b, a * b])", "answer = [a + b, a - b, a * b] 다음 줄에 return answer"],
         answer: 1,
-        why: "print(x, y, z)는 한 줄에 공백으로 이어 붙여요. 채점기는 글자 그대로 비교하니 줄바꿈과 공백도 답의 일부예요. sep='\\n'이나 join으로 줄을 나눠요.",
+        why: "print는 화면에 보여 주기만 하고 값을 돌려주지 않아요. 채점기는 solution이 return 한 값만 보니 꼭 return 해야 해요.",
       },
     ],
     edges: ["음수끼리 곱하기, 0이 섞인 경우", "A − B의 순서 (B − A가 아님)"],
@@ -92,11 +92,11 @@ export const GUIDES: Record<string, Guide> = {
     small: (r) => `${r.int(-20, 20)} ${r.int(-20, 20)}\n`,
   },
   "1-2": {
-    restate: "점수 목록에서 가장 큰 값을 찾고, 그 값이 처음 나오는 학생 번호(1부터)를 함께 출력해요.",
+    restate: "점수 목록에서 가장 큰 값을 찾고, 그 값이 처음 나오는 학생 번호(1부터)를 함께 return 해요.",
     trace: ["점수 70 95 80 95 60", "지금까지 최고: 70(1번) → 95(2번) → 80은 작음 → 95는 같으니 그대로 → 60은 작음", "답: 95 2"],
     steps: [
       {
-        q: "최고 점수가 여러 명이면 어떤 번호를 출력할까?",
+        q: "최고 점수가 여러 명이면 어떤 번호가 답일까?",
         choices: ["가장 뒤 번호", "가장 앞 번호", "아무 번호"],
         answer: 1,
         why: "문제에서 가장 앞 번호를 요구해요. 그래서 '더 클 때만' 갱신해야 해요.",
@@ -138,13 +138,13 @@ export const GUIDES: Record<string, Guide> = {
         why: "0번 ↔ n−1번, 1번 ↔ n−2번… 두 인덱스의 합이 항상 n−1이에요.",
       },
       {
-        q: "읽은 줄 끝에 공백이나 줄바꿈이 붙어 있다면?",
-        choices: ["상관없다", "strip()으로 지워야 한다", "split()을 두 번 한다"],
+        q: "return s == s[::-1]처럼 비교식을 바로 return 하면?",
+        choices: ["에러가 난다", "같으면 True, 다르면 False가 돌아간다", "항상 True가 돌아간다"],
         answer: 1,
-        why: "공백까지 글자로 취급하면 회문 판별이 틀려요.",
+        why: "비교의 결과가 이미 True나 False예요. if로 나눠 쓰지 않아도 돼요.",
       },
     ],
-    edges: ["길이 1인 문자열", "길이가 짝수인 회문 (abba)", "줄 끝 공백"],
+    edges: ["길이 1인 문자열", "길이가 짝수인 회문 (abba)"],
     scale: 1e5,
     small: (r) => {
       const t = r.int(1, 3);
@@ -158,7 +158,7 @@ export const GUIDES: Record<string, Guide> = {
     },
   },
   "2-2": {
-    restate: "가장 많이 나온 글자와 그 횟수를 출력해요. 횟수가 같으면 알파벳이 앞선 글자를 골라요.",
+    restate: "가장 많이 나온 글자와 그 횟수를 return 해요. 횟수가 같으면 알파벳이 앞선 글자를 골라요.",
     trace: ["banana → a: 3, b: 1, n: 2", "가장 많은 횟수 3 → a", "답: a 3"],
     steps: [
       {
@@ -201,10 +201,10 @@ export const GUIDES: Record<string, Guide> = {
         why: "P[r]에서 l번째 바로 앞까지의 합 P[l−1]을 빼면 l~r만 남아요.",
       },
       {
-        q: "입력·출력이 10만 줄일 때 가장 빠른 방법은?",
-        choices: ["input()과 print()를 매번 호출", "sys.stdin.readline으로 읽고, 답을 모아 한 번에 출력", "출력은 빠르니 신경 쓰지 않는다"],
+        q: "질문 10만 개의 답을 모으는 가장 좋은 방법은?",
+        choices: ["질문마다 print로 찍는다", "빈 리스트에 append로 모아 마지막에 한 번 return", "질문마다 answer = answer + [답]으로 새 리스트를 만든다"],
         answer: 1,
-        why: "input()과 print()를 10만 번씩 부르는 것만으로도 느려요.",
+        why: "append는 한 번에 O(1)이에요. answer + [답]은 매번 리스트 전체를 복사해서 느려지고, print는 채점되지 않아요.",
       },
     ],
     edges: ["l = 1 (P[0] = 0이 필요해요)", "l = r (한 칸짜리 구간)", "음수가 섞인 합"],
@@ -220,7 +220,7 @@ export const GUIDES: Record<string, Guide> = {
     },
   },
   "3-2": {
-    restate: "점수가 높은 순서로, 점수가 같으면 이름의 사전 순서로 이름을 출력해요.",
+    restate: "점수가 높은 순서로, 점수가 같으면 이름의 사전 순서로 이름을 늘어놓아요.",
     trace: ["kim 90, lee 95, ahn 90, park 70", "점수 순: lee(95) → kim·ahn(90) → park(70)", "90점 두 명은 이름 순: ahn → kim"],
     steps: [
       {
@@ -495,7 +495,7 @@ export const GUIDES: Record<string, Guide> = {
       },
       {
         q: "조건을 만족하는 구간이 하나도 없으면?",
-        choices: ["−1 출력", "0 출력", "N 출력"],
+        choices: ["−1", "0", "N"],
         answer: 1,
         why: "best를 N + 1로 시작하면 한 번도 갱신되지 않았는지 알 수 있어요.",
       },
@@ -525,7 +525,7 @@ export const GUIDES: Record<string, Guide> = {
       },
       {
         q: "시작 칸이 0(벽)이면?",
-        choices: ["1 출력", "−1 출력", "그대로 BFS"],
+        choices: ["1을 return", "−1을 return", "그대로 BFS"],
         answer: 1,
         why: "출발조차 할 수 없으니 도착할 수 없어요.",
       },
@@ -666,7 +666,7 @@ export const GUIDES: Record<string, Guide> = {
     },
   },
   "10-2": {
-    restate: "선수 과목 순서를 지키면서, 들을 수 있는 과목 중 번호가 가장 작은 것부터 듣는 순서를 출력해요. 불가능하면 −1.",
+    restate: "선수 과목 순서를 지키면서, 들을 수 있는 과목 중 번호가 가장 작은 것부터 듣는 순서를 return 해요. 불가능하면 −1.",
     trace: ["관계: 4→2, 3→1, 2→1", "처음 들을 수 있는 과목: 3, 4 → 3 선택 (1은 아직 2가 남음)", "4 → 2 → 1 → 답 3 4 2 1"],
     steps: [
       {
@@ -683,7 +683,7 @@ export const GUIDES: Record<string, Guide> = {
       },
       {
         q: "모든 과목을 꺼내지 못하고 끝났다면?",
-        choices: ["남은 과목을 뒤에 붙인다", "사이클이 있으니 −1", "0 출력"],
+        choices: ["남은 과목을 뒤에 붙인다", "사이클이 있으니 −1", "0"],
         answer: 1,
         why: "서로가 서로의 선수 과목이라 영원히 들을 수 없어요.",
       },

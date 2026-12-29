@@ -1,3 +1,4 @@
+import { fnDraftKey } from "@/games/algo/fn/key";
 import { addDay, dayKey, DEFAULT_GOAL, XP, type DayStats } from "@/games/algo/gamify";
 import { DEFAULT_PLAN_WEEKS, isPlanDuration, type PlanDuration } from "@/games/algo/plan";
 import { examXp, type ExamItem } from "@/games/exam/exams";
@@ -462,7 +463,7 @@ export function toggleOutside(url: string) {
 }
 
 /** Editor drafts of roadmap problems share `drafts` under this key. */
-export const trainDraftKey = (id: string) => `train:${id}`;
+export const trainDraftKey = (id: string) => fnDraftKey(`train:${id}`);
 
 const NO_WORK: TrainWork = { plan: "", hints: 0 };
 export const trainWorkOf = (p: AlgoProgress, id: string): TrainWork => p.trainWork[id] ?? NO_WORK;

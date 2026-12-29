@@ -1,6 +1,6 @@
 /**
  * Naive vs optimal approach per problem, with operation counts at the
- * maximum constraints. The optimal code itself is `problem.solution.code`.
+ * maximum constraints. The optimal code itself is `getFn(id).answer`.
  */
 import { GOLD_OPTIMAL } from "./goldMeta";
 export interface Approach {
@@ -21,7 +21,7 @@ export const OPTIMAL: Record<string, Optimal> = {
   "1-1": {
     naive: { idea: "곱셈을 반복문으로 A를 |B|번 더해서 구하기", complexity: "O(|B|)", ops: "최대 10억 번" },
     best: { idea: "연산자 +, −, *를 한 번씩 바로 계산", complexity: "O(1)", ops: "3번" },
-    why: "입력 두 개를 읽고 세 줄을 출력하는 것 자체가 필요한 최소 작업이라 더 줄일 게 없어요.",
+    why: "답 세 개를 만드는 것 자체가 필요한 최소 작업이라 더 줄일 게 없어요.",
   },
   "1-2": {
     naive: { idea: "학생마다 '나보다 높은 점수가 있는지' 전원과 비교", complexity: "O(N²)", ops: "약 100만 번" },
